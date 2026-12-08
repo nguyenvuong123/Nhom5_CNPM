@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        working-directory: apps/backend
+        run: pnpm exec eslint "{src,apps,libs,test}/**/*.ts"
+      - name: Typecheck
+        working-directory: apps/backend
+        run: pnpm typecheck
+      - name: Unit tests
+        working-directory: apps/backend
+        run: pnpm test -- --ci
+      - name: Build
+        working-directory: apps/backend
+        run: pnpm build
+
+  frontend:
+    name: Frontend (lint, build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        working-directory: apps/frontend
+        run: pnpm lint
+      - name: Build
+        working-directory: apps/frontend
+        env:
+          VITE_API_BASE_URL: http://localhost:6868/api
+        run: pnpm build
