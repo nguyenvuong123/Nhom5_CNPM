@@ -52,6 +52,7 @@ Trong local environment hiện tại:
 - Docker chỉ dùng để khởi chạy hạ tầng MongoDB local:
   - `mongo`
   - `mongo-express`
+  - `mailpit`
   - `mongo-init-replica`
 - Backend chạy local bằng package manager
 - Frontend chạy local bằng package manager
@@ -108,6 +109,16 @@ chmod 400 docker/mongo/mongodb-keyfile
 Nếu thiếu file này, container `mongo` sẽ dừng ngay với lỗi `MongoDB keyfile is missing`.
 
 
+Tiếp theo, tạo chứng chỉ TLS tự ký cho Mailpit (SMTP giả dùng ở local; backend bắt buộc STARTTLS nên cần chứng chỉ). Các file `.pem` nằm trong `.gitignore`, không commit:
+
+```bash
+mkdir -p docker/mailpit
+openssl req -x509 -newkey rsa:2048 -nodes -days 825 \
+  -keyout docker/mailpit/key.pem -out docker/mailpit/cert.pem \
+  -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+chmod 644 docker/mailpit/*.pem
+```
+
 Từ root repo:
 
 ```bash
@@ -128,6 +139,7 @@ Các service được khởi chạy:
 Trong đó:
 - `mongo` mở cổng `27018` trên host để tránh đụng `mongod` local ở `27017`
 - `mongo-express` mở cổng `8081`
+- `mailpit` là SMTP giả cho môi trường dev: nhận mọi email nhưng không gửi ra ngoài. SMTP ở cổng `1025`, xem hộp thư tại http://localhost:8025
 - `mongo-init-replica` chạy một lần để khởi tạo replica set `rs0`
 
 ### Bước 4. Verify Docker local
@@ -138,6 +150,8 @@ Checklist nhanh:
   - `mongodb://127.0.0.1:27018`
 - Mongo Express:
   - `http://localhost:8081`
+- Mailpit (hộp thư email dev):
+  - `http://localhost:8025`
 - Replica set:
   - Docker compose hiện đã có service `mongo-init-replica` để init `rs0`
 
