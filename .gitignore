@@ -95,6 +95,7 @@ mongo_data
 .runtime
 apps/backend/.runtime
 docker/mongo/mongodb-keyfile
+docker/mailpit/*.pem
 
 # =========================
 # Misc
