@@ -41,3 +41,7 @@ git config user.email "email-github-cua-ban@example.com"
 ## Phát hành
 
 Khi `develop` ổn định: mở PR `develop` → `main`, sau khi merge thì tạo tag `vX.Y.Z` và GitHub Release.
+
+## Documentation-only work
+
+Nhánh `docs/N5CNPM-<số>-<mo-ta>` tách từ `develop`. Riêng N5CNPM-24 sử dụng commit `docs(N5CNPM-24): synchronize technical documentation` theo yêu cầu của issue; ngoại lệ này cần được xác nhận khi review PR. Không thay đổi quy ước chung của nhóm khi chưa được phê duyệt. PR vào `develop`, CI phải pass và có ít nhất một approve từ thành viên khác. Không sửa code ứng dụng ngoài phạm vi hoặc commit secret.
