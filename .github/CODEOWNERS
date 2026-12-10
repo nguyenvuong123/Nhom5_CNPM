@@ -1,2 +1,2 @@
-# Người review bắt buộc cho mọi thay đổi (cần approve trước khi merge vào main/develop).
-* @tudinh8
+# Người review bắt buộc cho các PR vào main (cần approve trước khi merge).
+* @nguyenvuong123
