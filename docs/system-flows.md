@@ -21,11 +21,16 @@
 12. [Flow 9 — Xóa Task](#flow-9--xóa-task)
 13. [Flow 10 — Quản lý Statuses (CRUD)](#flow-10--quản-lý-statuses-crud)
 14. [Flow 11 — Quản lý Labels (CRUD)](#flow-11--quản-lý-labels-crud)
-15. [Flow 11e — Dashboard cá nhân](#flow-11e--dashboard-cá-nhân)
-16. [Flow 12 — Dashboard & Thống kê](#flow-12--dashboard--thống-kê)
-17. [Flow 13 — Cron Job: Nhắc nhở trước deadline](#flow-13--cron-job-nhắc-nhở-trước-deadline)
-18. [Flow 14 — Cron Job: Thông báo trễ hạn](#flow-14--cron-job-thông-báo-trễ-hạn)
-19. [Flow 15 — JWT Authentication Guard](#flow-15--jwt-authentication-guard)
+15. [Flow 11c — Standalone Task Board](#flow-11c--standalone-task-board)
+16. [Flow 11d — My Tasks](#flow-11d--my-tasks)
+17. [Flow 11e — Dashboard cá nhân](#flow-11e--dashboard-cá-nhân)
+18. [Flow 12 — Dashboard & Thống kê](#flow-12--dashboard--thống-kê)
+19. [Flow 13 — Cron Job: Nhắc nhở trước deadline](#flow-13--cron-job-nhắc-nhở-trước-deadline)
+20. [Flow 14 — Cron Job: Thông báo trễ hạn](#flow-14--cron-job-thông-báo-trễ-hạn)
+21. [Flow 15 — JWT Authentication Guard](#flow-15--jwt-authentication-guard)
+22. [Flow 16 — Cập nhật profile](#flow-16--cập-nhật-profile)
+23. [Flow 17 — Đổi mật khẩu](#flow-17--đổi-mật-khẩu)
+24. [Flow 18 — Quên và đặt lại mật khẩu](#flow-18--quên-và-đặt-lại-mật-khẩu)
 
 ---
 
@@ -44,15 +49,15 @@ User          Frontend              Backend API              Database           
  │               │                       │──(3) Validate────────►│                    │
  │               │                       │   • Email format?     │                    │
  │               │                       │   • Email đã tồn tại? │                    │
- │               │                       │   • Password >= 6?    │                    │
+ │               │                       │   • Password 6–12 + hoa/thường/số/đặc biệt, không whitespace?    │                    │
  │               │                       │◄──(3a) Kết quả validate│                   │
  │               │                       │                       │                    │
  │               │                       │  [Nếu hợp lệ]        │                    │
  │               │                       │──(4) Hash password────►│                   │
- │               │                       │──(5) Generate verifyToken (UUID)           │
+ │               │                       │──(5) Generate emailVerificationToken (UUID)           │
  │               │                       │──(6) Insert user──────►│                   │
- │               │                       │   emailVerified=false  │                   │
- │               │                       │   verifyTokenExpires=now+24h               │
+ │               │                       │   isEmailVerified=false  │                   │
+ │               │                       │   emailVerificationExpiresAt=now+24h               │
  │               │                       │◄──(6a) Created────────│                    │
  │               │                       │                       │                    │
  │               │                       │──(7) Gửi email verify────────────────────►│
@@ -65,16 +70,16 @@ User          Frontend              Backend API              Database           
  │──(10) Click link verify──►│            │                      │                    │
  │               │──(11) Redirect /verify-email?token=xxx        │                    │
  │               │──(12) GET /auth/verify-email?token=xxx──►│    │                    │
- │               │                       │──(13) Find user by verifyToken──►│         │
+ │               │                       │──(13) Find user by emailVerificationToken──►│         │
  │               │                       │◄──(13a) User found────│                    │
  │               │                       │──(14) Check token expiry                   │
- │               │                       │   verifyTokenExpires > now ?               │
+ │               │                       │   emailVerificationExpiresAt > now ?               │
  │               │                       │                                            │
  │               │                       │  [Token hợp lệ]                            │
  │               │                       │──(15) Update user─────►│                   │
- │               │                       │   emailVerified = true │                   │
- │               │                       │   verifyToken = null   │                   │
- │               │                       │   verifyTokenExpires = null                │
+ │               │                       │   isEmailVerified = true │                   │
+ │               │                       │   emailVerificationToken = null   │                   │
+ │               │                       │   emailVerificationExpiresAt = null                │
  │               │◄──(16) 200 "Xác nhận thành công"──│           │                    │
  │◄──(17) Redirect /login──│             │                       │                    │
 ```
@@ -85,9 +90,13 @@ User          Frontend              Backend API              Database           
 |------|---------------|--------|
 | 3 | Email đã tồn tại | Trả 400 "Email đã tồn tại" |
 | 3 | Email sai format | Trả 400 "Email không đúng định dạng" |
-| 3 | Password < 6 ký tự | Trả 400 "Password tối thiểu 6 ký tự" |
+| 3 | Password không thỏa PASSWORD_RULE | Trả 400 "Password không hợp lệ" |
 | 13 | Token không tồn tại | Trả 400 "Token không hợp lệ" |
 | 14 | Token hết hạn (>24h) | Trả 400 "Token đã hết hạn, vui lòng đăng ký lại" |
+
+---
+
+**Bổ sung xác thực:** AuthService lưu lastEmailVerificationToken và lastEmailVerifiedAt khi verify thành công; request lặp cùng token trong 10 phút trả success idempotent. Nếu gửi email đăng ký lỗi, service cố gắng rollback user và trả 503.
 
 ---
 
@@ -106,7 +115,7 @@ User          Frontend              Backend API              Database
  │               │                       │──(3) Find user by email──►│
  │               │                       │◄──(3a) User record───│
  │               │                       │                      │
- │               │                       │──(4) Kiểm tra emailVerified
+ │               │                       │──(4) Kiểm tra isEmailVerified
  │               │                       │   [false] → 403 "Vui lòng xác nhận email"
  │               │                       │                      │
  │               │                       │──(5) bcrypt.compare(password, hash)
@@ -114,7 +123,7 @@ User          Frontend              Backend API              Database
  │               │                       │                      │
  │               │                       │──(6) Generate JWT
  │               │                       │   Payload: { sub: userId, email }
- │               │                       │   Expiry: 7 ngày
+ │               │                       │   Expiry: JWT_EXPIRES_IN (mẫu 3600s; fallback 7d)
  │               │                       │                      │
  │               │◄──(7) 200 { accessToken, user }──│           │
  │               │──(8) Lưu token vào localStorage  │           │
@@ -126,113 +135,78 @@ User          Frontend              Backend API              Database
 | Bước | Điều kiện lỗi | Xử lý |
 |------|---------------|--------|
 | 3a | Email không tồn tại | Trả 401 (message chung, tránh leak thông tin) |
-| 4 | emailVerified = false | Trả 403 "Vui lòng xác nhận email trước khi đăng nhập" |
+| 4 | isEmailVerified = false | Trả 403 "Vui lòng xác nhận email trước khi đăng nhập" |
 | 5 | Password sai | Trả 401 "Email và password sai, vui lòng thử lại" |
 
 ---
 
 ## Flow 3 — Đăng nhập Google (Firebase)
 
-### Mô tả
-Người dùng đăng nhập qua Google. Frontend lấy `idToken` từ Firebase Auth, gửi lên Backend để verify và tạo/lấy tài khoản.
-
-### Sequence Diagram
-
-```
-User         Frontend          Firebase Auth       Backend API          Database
- │              │                    │                   │                  │
- │──(1) Click "Đăng nhập Google"──►│ │                   │                  │
- │              │──(2) signInWithPopup()──►│              │                  │
- │              │◄──(3) { idToken }───────│               │                  │
- │              │                         │               │                  │
- │              │──(4) POST /auth/google { idToken }──►│  │                  │
- │              │                    │    │──(5) Verify idToken──►│           │
- │              │                    │    │   Firebase Admin SDK  │           │
- │              │                    │    │◄──(5a) Decoded: email, name, picture
- │              │                    │    │                       │           │
- │              │                    │    │──(6) Find user by googleId/email──►│
- │              │                    │    │◄──(6a) Result─────────│           │
- │              │                    │    │                       │           │
- │              │                    │    │  [User chưa tồn tại]             │
- │              │                    │    │──(7) Insert user──────►│          │
- │              │                    │    │   emailVerified = true │          │
- │              │                    │    │   googleId = xxx       │          │
- │              │                    │    │                        │          │
- │              │                    │    │  [User đã tồn tại, chưa link Google]
- │              │                    │    │──(7b) Update googleId──►│         │
- │              │                    │    │                         │         │
- │              │                    │    │──(8) Generate JWT                 │
- │              │◄──(9) 200 { accessToken, user }──│     │                   │
- │              │──(10) Lưu token, redirect──│       │     │                 │
- │◄──(11) Vào dashboard──│           │                   │                   │
-```
-
-### Đặc biệt: Merge tài khoản
-- Nếu user đã đăng ký bằng email/password và sau đó login Google **cùng email** → hệ thống link `googleId` vào tài khoản hiện có, không tạo mới.
+**Trạng thái: chưa triển khai.** Đây là chức năng dự kiến; route `POST /auth/google` bị comment, service còn TODO. Không có luồng runtime để nghiệm thu. Không xem biến FIREBASE_* là minh chứng chức năng hoạt động.
 
 ---
 
 ## Flow 4 — Tạo/Cập nhật Group (Aggregate save + transaction)
 
 ### Mô tả
-Frontend modal create/edit group chỉ gửi **1 request aggregate**. Backend chịu trách nhiệm xử lý toàn bộ metadata nhóm, timeline, workflow statuses, labels, remove members và tạo invite records trong transaction.
+Frontend modal create/edit group gửi **một request aggregate**. Backend xử lý metadata nhóm, timeline, statuses, labels, remove members và invite records. DB transaction được dùng khi MongoDB hỗ trợ; standalone/non-replica-set fallback chạy không kèm transaction nên không có bảo đảm atomic rollback.
 
-Email lời mời được gửi **sau khi transaction commit**. Nếu SMTP lỗi, dữ liệu nhóm vẫn giữ nguyên và API trả `inviteSummary.failedEmails` để frontend cảnh báo.
+Email lời mời được gửi **sau khi DB operations hoàn tất** (sau commit nếu transaction được hỗ trợ). Nếu SMTP lỗi, service xóa invite record tương ứng và trả các email lỗi trong `inviteSummary.failedEmails`.
 
 ### Sequence Diagram
 
-```
+```text
 User          Frontend                 Backend API                 Database                 Email
  │               │                          │                         │                      │
  │──(1) Nhập form group editor────────────►│                         │                      │
- │               │                          │                         │                      │
  │               │──(2) Validate client-side                            │                      │
  │               │   • name/description                                 │                      │
  │               │   • startDate/endDate                                │                      │
  │               │   • duplicate status/label                           │                      │
  │               │   • email invite format                              │                      │
- │               │                          │                         │                      │
- │               │──(3) POST /groups hoặc PATCH /groups/:id───────────►│                      │
+ │               │──(3) POST /groups hoặc PATCH /groups/:groupId───────►│                      │
  │               │   { name, description, startDate?, endDate?,        │                      │
  │               │     statuses[], labels[], inviteEmails[],           │                      │
  │               │     removeMemberUserIds[] }                         │                      │
- │               │                          │──(4) AuthGuard / OwnerGuard               │
+ │               │                          │──(4) JwtAuthGuard                          │
+ │               │                          │   POST /groups: JWT auth only              │
+ │               │                          │   PATCH /groups/:groupId: GroupAdminGuard  │
+ │               │                          │   (Owner/Admin)                            │
  │               │                          │──(5) Validate business rules              │
  │               │                          │   • tên nhóm unique (case-insensitive)    │
- │               │                          │   • timeline hợp lệ                        │
+ │               │                          │   • timeline hợp lệ                       │
  │               │                          │   • statuses/labels không trùng           │
- │               │                          │   • remove owner?                         │
- │               │                          │   • invite emails hợp lệ?                 │
- │               │                          │                         │                      │
- │               │                          │══════ Transaction Start ══════             │
- │               │                          │                         │                      │
+ │               │                          │   • không được remove owner               │
+ │               │                          │   • invite emails hợp lệ                  │
+ │               │                          │                                           │
+ │               │                          │════ DB transaction nếu được hỗ trợ ══════│
  │               │                          │──(6) Upsert group metadata───────────────►│
  │               │                          │──(7) Upsert/delete statuses──────────────►│
  │               │                          │──(8) Upsert/delete labels────────────────►│
  │               │                          │──(9) Remove members + unassign tasks────►│
  │               │                          │──(10) Create pending invite records──────►│
- │               │                          │══════ Transaction Commit ══════           │
- │               │                          │                         │                      │
- │               │                          │──(11) Send invite emails after commit────────────────►│
- │               │                          │   • email fail => xóa invite record lỗi               │
+ │               │                          │════ Commit / hoàn tất DB operations ═════│
+ │               │                          │                                           │
+ │               │                          │──(11) Send invite emails after DB work────────────────►│
+ │               │                          │   • SMTP fail => delete invite record lỗi             │
  │               │◄──(12) 200/201 { group, inviteSummary }────────────│                      │
- │◄──(13) Redirect /groups/:id hoặc refresh detail────────────────────│                      │
+ │◄──(13) Redirect /groups/:groupId hoặc refresh detail───────────────│                      │
 ```
 
 ### Luồng lỗi chính
 
 | Bước | Điều kiện lỗi | Xử lý |
 |------|---------------|--------|
-| 5 | Tên nhóm trùng | Rollback và trả 400 `"Tên nhóm đã tồn tại trong hệ thống"` |
-| 5 | `startDate` ở quá khứ / `endDate` không hợp lệ | Rollback và trả 400 |
-| 5 | Email invite sai chuẩn | Rollback và trả 400 `"Danh sách email mời có email không hợp lệ"` |
-| 7 | Xóa status còn tasks sử dụng | Rollback toàn bộ request |
-| 9 | `removeMemberUserIds` chứa owner | Rollback và trả 400 |
-| 11 | Gửi email thất bại | Không rollback DB, trả `inviteSummary.failedEmails` |
+| 5 | Tên nhóm trùng | Trả 400; atomic rollback chỉ được bảo đảm khi transaction được hỗ trợ |
+| 5 | `startDate` ở quá khứ / `endDate` không hợp lệ | Trả 400; atomic rollback chỉ được bảo đảm khi transaction được hỗ trợ |
+| 5 | Email invite sai chuẩn | Trả 400; atomic rollback chỉ được bảo đảm khi transaction được hỗ trợ |
+| 7 | Xóa status còn tasks sử dụng | Trả 400; DB changes rollback nếu transaction được hỗ trợ |
+| 9 | `removeMemberUserIds` chứa owner | Trả 400; atomic rollback chỉ được bảo đảm khi transaction được hỗ trợ |
+| 11 | Gửi email thất bại | DB không rollback; service xóa invite record lỗi và trả `inviteSummary.failedEmails` |
 
 ### Lưu ý kỹ thuật
 - Frontend modal create/edit group **không orchestration** các request `statuses`, `labels`, `invites`, `members` riêng lẻ.
-- MongoDB local/dev nên chạy **single-node replica set** để transaction hoạt động đúng. Standalone fallback chỉ là cơ chế an toàn tạm thời.
+- MongoDB local/dev nên chạy **single-node replica set** để transaction hoạt động đúng. Khi server không hỗ trợ transaction, service fallback chạy tuần tự không kèm transaction; atomic rollback không được bảo đảm.
 
 ---
 
@@ -355,34 +329,43 @@ Owner        Frontend          Backend API          Database
 ## Flow 6A — Xóa Group
 
 ### Mô tả
-Owner xóa toàn bộ group. Đây là thao tác cascade delete ở backend, không yêu cầu frontend tự dọn từng collection liên quan.
+Chỉ `group.ownerId` mới được xóa group (`GroupOwnerGuard`). Backend thực hiện cascade delete dữ liệu DB, sau đó yêu cầu Storage Service xóa thư mục chứa file của group.
 
 ### Sequence Diagram
 
-```
-Owner        Frontend          Backend API          Database
- │              │                   │                  │
- │──(1) Click "Delete Group"──►│    │                  │
- │              │──(2) Hiện confirm dialog              │
- │──(3) Xác nhận──►│               │                   │
- │              │──(4) DELETE /groups/:id──────────────►│
- │              │                   │──(5) AuthGuard + Check owner
- │              │                   │══════ Transaction ══════
- │              │                   │──(6) Delete task_labels──►│
- │              │                   │──(7) Delete tasks────────►│
- │              │                   │──(8) Delete statuses─────►│
- │              │                   │──(9) Delete labels───────►│
- │              │                   │──(10) Delete group_members►│
- │              │                   │──(11) Delete group_invites►│
- │              │                   │──(12) Delete group────────►│
- │              │                   │══════ Commit ══════
- │              │◄──(13) 200 "Đã xóa nhóm"──│
- │◄──(14) Redirect /groups────────│
+```text
+Owner        Frontend          Backend API                 Database / Storage
+ │              │                   │                              │
+ │──(1) Click "Delete Group"──►│    │                              │
+ │              │──(2) Hiện confirm dialog                         │
+ │──(3) Xác nhận──►│               │                              │
+ │              │──(4) DELETE /groups/:groupId────────────────────►│
+ │              │                   │──(5) JwtAuthGuard + GroupOwnerGuard
+ │              │                   │──(6) Load group; 404 nếu không tồn tại
+ │              │                   │──(7) Xác nhận group.ownerId = user.sub
+ │              │                   │   [Không phải owner] → 403
+ │              │                   │
+ │              │                   │════ DB transaction nếu được hỗ trợ ════
+ │              │                   │──(8) Delete task_labels của labels group►│
+ │              │                   │──(9) Delete tasks───────────────────────►│
+ │              │                   │──(10) Delete task_comments─────────────►│
+ │              │                   │──(11) Delete task_attachments──────────►│
+ │              │                   │──(12) Delete statuses + labels─────────►│
+ │              │                   │──(13) Delete group_members + invites───►│
+ │              │                   │──(14) Delete groups────────────────────►│
+ │              │                   │════ Commit / hoàn tất DB operations ═══│
+ │              │                   │
+ │              │                   │──(15) Storage Service deleteGroupDirectory
+ │              │                   │     (ngoài DB transaction)──────────────►│
+ │              │◄──(16) 200 "Đã xóa nhóm"──│                            │
+ │◄──(17) Clear group caches + redirect /groups──│                        │
 ```
 
 ### Lưu ý
-- Chỉ owner mới được xóa nhóm.
-- Sau khi xóa thành công, frontend phải clear cache của list/detail/dashboard liên quan đến group đó.
+- Chỉ owner được xóa group; admin không có quyền thay thế owner ở endpoint này.
+- MongoDB replica set/mongos cho phép cascade DB chạy trong transaction. Nếu transaction không được hỗ trợ, service fallback non-transaction mode và không bảo đảm atomic rollback.
+- Xóa thư mục vật lý là bước sau DB operations, không nằm trong transaction MongoDB. Nếu storage cleanup thất bại, DB records có thể đã bị xóa trong khi API trả lỗi.
+- Frontend cần clear cache list/detail/dashboard liên quan đến group sau khi nhận success.
 
 ---
 
@@ -476,7 +459,6 @@ User          Frontend              Backend API              Database
  │               │                       │   [Nếu chuyển từ isCompleted=true sang isCompleted=false]
  │               │                       │   → Reset reminderSentAt = null
  │               │                       │   → Reset overdueSentAt = null
- │               │                       │   → Reset overdueSentAt = null
  │               │                       │──(6a) Update──────────►│
  │               │◄──(7) 200 { task }──│                         │
  │               │                       │                       │
@@ -514,9 +496,10 @@ User          Frontend              Backend API              Database
 ```
 
 ### Logic đặc biệt: Reset notification flags
-Khi task thay đổi status:
-- **Chuyển từ status `isCompleted=true` → status `isCompleted=false`**: Reset `reminderSentAt = null`, `overdueSentAt = null` (để cron job có thể gửi lại nếu sắp/quá deadline)
-- **Chuyển sang status `isCompleted=true`**: Không cần gửi nhắc nhở nữa (cron job tự skip vì `status.isCompleted == true`)
+- **Re-open task:** Chuyển từ status `isCompleted=true` sang `isCompleted=false` thì reset `reminderSentAt = null` và `overdueSentAt = null`.
+- **Đổi deadline hoặc assignee:** Nếu task chưa hoàn thành, thay đổi `deadline` hoặc `assigneeId` cũng reset cả hai notification flags để recipient/deadline mới có thể nhận thông báo.
+- **Chuyển sang completed:** Không reset flags khi chuyển sang status `isCompleted=true`; cron bỏ qua task đã hoàn thành.
+- Chuyển giữa hai status đều chưa hoàn thành không tự reset flags chỉ vì `statusId` thay đổi.
 
 ### Lưu ý UI
 - Board drag-and-drop và List inline status change dùng cùng rule confirm khi chuyển từ completed → non-completed.
@@ -552,149 +535,242 @@ Member/Admin    Frontend             Backend API             Database
 ## Flow 8B — Quản lý Attachments của Task
 
 ### Mô tả
-Attachment là resource riêng của task. Metadata lưu trong Mongo, file vật lý lưu qua storage abstraction trên local disk trong phase đầu.
+Attachment là resource riêng của task. Metadata lưu trong MongoDB; file vật lý được quản lý qua `TaskFileStorageService` (local disk hoặc storage driver được cấu hình). Mọi endpoint upload/download/delete đều yêu cầu JWT và membership của group.
 
+### Flow 8B.1 — Upload nhiều file
+
+```text
+Member         Frontend             Backend API             Storage + Database
+ │                 │                      │                         │
+ │──(1) Chọn files──►│                   │                         │
+ │                 │──(2) POST /groups/:groupId/tasks/:taskId/attachments
+ │                 │    multipart/form-data, field `files`────────►│
+ │                 │                      │──(3) JwtAuthGuard + GroupMemberGuard
+ │                 │                      │──(4) Validate task thuộc group
+ │                 │                      │──(5) Validate số lượng/từng file:
+ │                 │                      │    tối đa 10 file/task
+ │                 │                      │    tối đa 2.5 MiB/file
+ │                 │                      │    extension + MIME whitelist
+ │                 │                      │──(6) Save file(s)────────►Storage
+ │                 │                      │──(7) Insert task_attachments metadata──►DB
+ │                 │◄──(8) 201 { attachments }──│                    │
+ │◄──(9) Refresh attachment list──│      │                         │
 ```
-Member/Admin    Frontend             Backend API             Storage + DB
+
+Nếu lưu file hoặc insert metadata thất bại, service cố gắng xóa các file vật lý đã lưu trong request đó rồi trả lỗi; việc dọn file là thao tác bù trừ, không phải transaction phân tán giữa storage và MongoDB.
+
+### Flow 8B.2 — Download attachment
+
+```text
+Member         Frontend             Backend API             Storage
  │                 │                      │                     │
- │──(1) Chọn files──►│                   │                     │
- │                 │──(2) POST /attachments──►│               │
- │                 │                      │──(3) Validate:
- │                 │                      │   • <= 10 files/task
- │                 │                      │   • <= 20MB/file
- │                 │                      │   • extension + mime whitelist
- │                 │                      │──(4) Save file──►Storage
- │                 │                      │──(5) Insert task_attachment──►DB
- │                 │◄──(6) 201 { attachments }──│
- │◄──(7) Refresh attachment list──│     │
+ │──(1) Click Download──►│               │                     │
+ │                 │──(2) GET /groups/:groupId/tasks/:taskId/attachments/:attachmentId
+ │                 │                      │──(3) JwtAuthGuard + GroupMemberGuard
+ │                 │                      │──(4) Kiểm tra task + attachment cùng group/task
+ │                 │                      │──(5) Storage driver lấy public URL?
+ │                 │                      │
+ │                 │                      │   [Có URL] ──(6) 302 redirect──►│
+ │                 │                      │   [Không] ──(7) Read file buffer►│
+ │                 │◄──(8) Redirect hoặc binary response───────────────────│
+ │◄──(9) Browser tải file với Content-Disposition──│                     │
 ```
 
-### Lưu ý
-- Uploader có thể xóa file của mình.
-- Owner/admin có thể xóa file của mọi member trong group.
-- Ứng dụng vẫn ưu tiên download file qua endpoint có auth.
-- Khi production dùng Vercel Blob public, object có thể được truy cập nếu URL blob bị lộ.
+- Local/private storage: trả binary với `Content-Type`, `Content-Disposition: attachment` và `Content-Length`.
+- Storage driver có public URL: API redirect tới URL đó. Người có URL public có thể truy cập ngoài API; không coi URL public là private.
+- Người gọi phải là member của group; service kiểm tra attachment thuộc đúng `groupId` và `taskId`.
+
+### Flow 8B.3 — Delete attachment
+
+```text
+Member / Uploader       Frontend          Backend API          Database / Storage
+ │                         │                  │                         │
+ │──(1) Click Delete──►│                      │                         │
+ │                         │──(2) DELETE /groups/:groupId/tasks/:taskId/attachments/:attachmentId
+ │                         │                  │──(3) JwtAuthGuard + GroupMemberGuard
+ │                         │                  │──(4) Load attachment scoped by group/task
+ │                         │                  │──(5) Check permission:
+ │                         │                  │    uploader OR group owner/admin
+ │                         │                  │    [Không đủ quyền] → 403
+ │                         │                  │──(6) Delete task_attachments record──►DB
+ │                         │                  │──(7) Storage Service deleteFile──────►Storage
+ │                         │◄──(8) 200 success─│                         │
+ │◄──(9) Remove attachment from UI──│         │                         │
+```
+
+**Lưu ý**
+- Uploader được xóa file của mình; owner/admin được xóa file của member khác.
+- Xóa metadata và xóa file là hai thao tác tuần tự, không có transaction phân tán. Nếu xóa file thất bại sau khi metadata đã bị xóa, file vật lý có thể còn sót.
+- Giới hạn file, danh sách extension/MIME được quy định tại API Specification mục 4.10.
+- Khi xóa Task hoặc Group, backend cũng xóa metadata attachment và yêu cầu Storage Service dọn thư mục tương ứng.
 
 ---
 
 ## Flow 9 — Xóa Task
 
 ### Mô tả
-Owner hoặc admin xóa task. Xóa cascade các bản ghi liên quan.
+Chỉ Owner/Admin của group được xóa Task. Task Creator không được cấp quyền xóa chỉ vì là người tạo. Backend xóa các bản ghi liên quan trong Database trước khi yêu cầu Storage Service xóa thư mục file của Task.
 
 ### Sequence Diagram
 
-```
-User          Frontend              Backend API              Database
- │               │                       │                      │
- │──(1) Click xóa task──►│               │                      │
- │               │──(2) Hiện confirm "Bạn chắc chắn?"           │
- │──(3) Xác nhận──►│                     │                      │
- │               │──(4) DELETE /groups/:id/tasks/:taskId──►│    │
- │               │                       │──(5) AuthGuard + Check member
- │               │                       │──(6) Load task────────►│
- │               │                       │◄──(6a) task──────────│
- │               │                       │                      │
- │               │                       │──(7) Check permission:
- │               │                       │   user.role in {owner, admin}?
- │               │                       │   [Không] → 403
- │               │                       │                      │
- │               │                       │══════ Transaction ══════
- │               │                       │──(8) Delete task_labels──►│
- │               │                       │   WHERE taskId = x        │
- │               │                       │──(9) Delete task──────────►│
- │               │                       │══════ Commit ══════       │
+```text
+User          Frontend              Backend API              Database / Storage
  │               │                       │                           │
- │               │◄──(10) 200 "Xóa thành công"──│                   │
- │◄──(11) Xóa card khỏi Kanban──│       │                           │
+ │──(1) Click xóa task──►│               │                           │
+ │               │──(2) Hiện confirm─────│                           │
+ │──(3) Xác nhận──►│                     │                           │
+ │               │──(4) DELETE /groups/:groupId/tasks/:taskId──►│    │
+ │               │                       │──(5) JwtAuthGuard + GroupMemberGuard
+ │               │                       │──(6) Validate IDs; load Task scoped by groupId
+ │               │                       │──(7) Load group_members; require role owner/admin
+ │               │                       │   [Không đủ quyền] → 403
+ │               │                       │
+ │               │                       │════ Database transaction (when supported) ════
+ │               │                       │──(8) Delete task_labels──────────────────────►│
+ │               │                       │──(9) Delete task_comments────────────────────►│
+ │               │                       │──(10) Delete task_attachments────────────────►│
+ │               │                       │──(11) Delete Task────────────────────────────►│
+ │               │                       │════ Commit ═══════════════════════════════════│
+ │               │                       │
+ │               │                       │──(12) Storage Service deletes Task directory►│
+ │               │                       │    (outside the Database transaction)
+ │               │◄──(13) 200 success────│                           │
+ │◄──(14) Remove Task card from UI───────│                           │
 ```
+
+**Lưu ý triển khai:** Khi MongoDB hỗ trợ transaction, DB delete bao gồm `task_labels`, `task_comments`, `task_attachments` và Task trong cùng transaction. Nếu transaction không được hỗ trợ, service fallback chạy các delete tuần tự không kèm transaction, không bảo đảm atomic rollback. Xóa thư mục vật lý được gọi sau DB operations, ngoài transaction MongoDB; nếu storage cleanup thất bại, DB records có thể đã bị xóa nhưng API trả lỗi.
 
 ---
 
 ## Flow 10 — Quản lý Statuses (CRUD)
 
 ### Mô tả
-Owner quản lý các cột status (workflow) của group. Có thể thêm, sửa, xóa, sắp xếp lại thứ tự.
+Owner/Admin quản lý các cột status (workflow) của group. Backend dùng `GroupAdminGuard` cho các thao tác tạo, cập nhật và xóa. Không có endpoint reorder riêng; thay đổi thứ tự được gửi qua field `order` của API cập nhật status.
 
 ### Flow 10a — Tạo Status mới
 
-```
-Owner        Frontend          Backend API          Database
+```text
+Owner/Admin        Frontend          Backend API          Database
  │              │                   │                  │
  │──(1) Nhập name, color──►│        │                  │
- │              │──(2) POST /groups/:id/statuses──►│   │
- │              │                   │──(3) Check owner             
- │              │                   │──(4) Auto-generate slug:     
- │              │                   │   "In Review" → "in-review"  
- │              │                   │──(5) Check unique(groupId+slug)──►│
- │              │                   │   [Trùng] → 400 "Status đã tồn tại"
- │              │                   │──(6) Auto-calculate order:        │
- │              │                   │   MAX(order) + 1 trong group      │
- │              │                   │──(7) Insert status──►│            │
- │              │◄──(8) 201 { status }──│                  │            
- │◄──(9) Thêm cột mới vào Kanban──│    │                  │            
+ │              │──(2) POST /groups/:groupId/statuses──►│
+ │              │                   │──(3) JwtAuthGuard + GroupAdminGuard
+ │              │                   │──(4) Generate slug from name
+ │              │                   │──(5) Check unique(groupId + slug)──►│
+ │              │                   │   [Trùng] → 400
+ │              │                   │──(6) Determine order:
+ │              │                   │   dto.order hoặc MAX(order)+1
+ │              │                   │──(7) Insert status
+ │              │                   │   isDefault=false; isCompleted default false
+ │              │◄──(8) 201 { status }──│                  │
+ │◄──(9) Thêm cột vào Kanban──│       │                  │
 ```
 
-### Flow 10b — Xóa Status
+### Flow 10b — Cập nhật / sắp xếp Status
 
-```
-Owner        Frontend          Backend API          Database
+```text
+Owner/Admin        Frontend          Backend API          Database
  │              │                   │                  │
- │──(1) Click xóa status──►│        │                  │
- │              │──(2) DELETE /groups/:id/statuses/:statusId──►│
- │              │                   │──(3) Check owner             
- │              │                   │──(4) Load status──►│         
- │              │                   │                  │           
- │              │                   │──(5) isDefault == true?      
- │              │                   │   [Có] → 400 "Không thể xóa status mặc định"
- │              │                   │                  │           
- │              │                   │──(6) Count tasks using status──►│
- │              │                   │◄──(6a) count───────│           
- │              │                   │   [count > 0] → 400 "Còn {n} tasks đang dùng"
- │              │                   │                  │           
- │              │                   │──(7) Delete status──►│       
- │              │◄──(8) 200 "Xóa thành công"──│        │           
- │◄──(9) Xóa cột khỏi Kanban──│    │                  │           
+ │──(1) Sửa name/color/order/isCompleted──►│            │
+ │              │──(2) PATCH /groups/:groupId/statuses/:statusId──►│
+ │              │                   │──(3) JwtAuthGuard + GroupAdminGuard
+ │              │                   │──(4) Find status scoped by groupId
+ │              │                   │   [Không tồn tại] → 404
+ │              │                   │──(5) Nếu đổi name: generate slug mới
+ │              │                   │──(6) Check slug unique trong group
+ │              │                   │   [Trùng] → 400
+ │              │                   │──(7) Update các field được gửi:
+ │              │                   │   name, slug, color, order, isCompleted
+ │              │◄──(8) 200 { status }──│                  │
+ │◄──(9) Refresh/reorder Kanban columns──│                 │
 ```
+
+### Flow 10c — Xóa Status
+
+```text
+Owner/Admin        Frontend          Backend API          Database
+ │              │                   │                  │
+ │──(1) Click xóa status──►│        │
+ │              │──(2) DELETE /groups/:groupId/statuses/:statusId──►│
+ │              │                   │──(3) JwtAuthGuard + GroupAdminGuard
+ │              │                   │──(4) Load status scoped by groupId
+ │              │                   │   [Không tồn tại] → 404
+ │              │                   │──(5) isDefault == true?
+ │              │                   │   [Có] → 400 không xóa default status
+ │              │                   │──(6) Count tasks đang dùng status
+ │              │                   │   [count > 0] → 400
+ │              │                   │──(7) Delete status
+ │              │◄──(8) 200 success──│                  │
+ │◄──(9) Remove column khỏi Kanban──│                   │
+```
+
+**Lưu ý**
+- Owner/Admin được tạo, cập nhật và xóa status; member thường chỉ được xem.
+- Status default không thể xóa; status đang được task sử dụng cũng không thể xóa.
+- `order` được cập nhật qua `PATCH /groups/:groupId/statuses/:statusId`; không mô tả một API reorder độc lập.
+- Service kiểm tra slug duy nhất trong cùng group khi tạo hoặc đổi tên.
 
 ---
 
 ## Flow 11 — Quản lý Labels (CRUD)
 
 ### Mô tả
-Member có thể tạo label, Owner có thể sửa/xóa label. Xóa label sẽ cascade xóa tất cả liên kết task_labels.
+Member của group được xem và tạo label. Owner/Admin được cập nhật hoặc xóa label. Các route quản trị dùng `GroupAdminGuard`; tạo label dùng `GroupMemberGuard`.
 
 ### Flow 11a — Tạo Label
 
-```
-User         Frontend          Backend API          Database
+```text
+Member         Frontend          Backend API          Database
  │              │                   │                  │
- │──(1) Nhập name, color──►│        │                  │
- │              │──(2) POST /groups/:id/labels──►│      │
- │              │                   │──(3) Check member            
- │              │                   │──(4) Check unique(groupId+name)──►│
- │              │                   │   [Trùng] → 400 "Label đã tồn tại"
- │              │                   │──(5) Insert label──►│        │
- │              │◄──(6) 201 { label }──│                  │        
- │◄──(7) Thêm vào danh sách label──│   │                 │        
+ │──(1) Nhập name, color──►│        │
+ │              │──(2) POST /groups/:groupId/labels──►│
+ │              │                   │──(3) JwtAuthGuard + GroupMemberGuard
+ │              │                   │──(4) Trim name; check duplicate
+ │              │                   │   case-insensitive trong group
+ │              │                   │──(5) Insert label
+ │              │◄──(6) 201 { label }──│                  │
+ │◄──(7) Refresh danh sách labels──│  │                  │
 ```
 
-### Flow 11b — Xóa Label
+### Flow 11b — Cập nhật Label
 
-```
-Owner        Frontend          Backend API          Database
+```text
+Owner/Admin        Frontend          Backend API          Database
  │              │                   │                  │
- │──(1) Click xóa label──►│         │                  │
- │              │──(2) DELETE /groups/:id/labels/:labelId──►│
- │              │                   │──(3) Check owner
- │              │                   │══════ Transaction ══════
- │              │                   │──(4) Delete task_labels──►│
- │              │                   │   WHERE labelId = x       │
- │              │                   │──(5) Delete label──►│     │
- │              │                   │══════ Commit ══════       │
- │              │◄──(6) 200──│                                 │
- │◄──(7) Cập nhật UI──│    │                                   │
+ │──(1) Sửa name/color──►│          │
+ │              │──(2) PATCH /groups/:groupId/labels/:labelId──►│
+ │              │                   │──(3) JwtAuthGuard + GroupAdminGuard
+ │              │                   │──(4) Find label scoped by groupId
+ │              │                   │   [Không tồn tại] → 404
+ │              │                   │──(5) Trim name; check duplicate
+ │              │                   │   case-insensitive nếu đổi tên
+ │              │                   │──(6) Update name/color được gửi
+ │              │◄──(7) 200 { label }──│                 │
+ │◄──(8) Refresh danh sách labels──│ │                  │
 ```
+
+### Xóa Label
+
+```text
+Owner/Admin        Frontend          Backend API          Database
+ │              │                   │                  │
+ │──(1) Click xóa label──►│         │
+ │              │──(2) DELETE /groups/:groupId/labels/:labelId──►│
+ │              │                   │──(3) JwtAuthGuard + GroupAdminGuard
+ │              │                   │──(4) Find label scoped by groupId
+ │              │                   │   [Không tồn tại] → 404
+ │              │                   │──(5) DB transaction nếu được hỗ trợ:
+ │              │                   │   Delete task_labels WHERE labelId
+ │              │                   │   Delete label
+ │              │                   │   (fallback non-transaction nếu unsupported)
+ │              │◄──(6) 200 success──│                  │
+ │◄──(7) Remove label khỏi UI──│    │                  │
+```
+
+**Lưu ý**
+- Member có thể tạo label; Owner/Admin có thể sửa và xóa label.
+- Xóa label cascade xóa toàn bộ records trong `task_labels` trỏ đến label đó.
+- Transaction được sử dụng khi MongoDB hỗ trợ; fallback standalone không bảo đảm atomic rollback.
 
 ---
 
@@ -883,209 +959,285 @@ User          Frontend              Backend API                    Database
 ## Flow 13 — Cron Job: Nhắc nhở trước deadline
 
 ### Mô tả
-Hệ thống tự động quét mỗi **15 phút** để tìm tasks sắp hết hạn (trong vòng 60 phút) và gửi email nhắc nhở. Trên production Vercel, job này ưu tiên được trigger bởi `Vercel Cron`; nếu backend project ở Hobby thì dùng scheduler ngoài hệ thống làm fallback. Một task sẽ không bị gửi lặp lại nếu trong **60 phút gần nhất** đã có reminder thành công.
+`TaskNotificationService.handleReminderCron()` dùng NestJS `@Cron('*/15 * * * *')`, chạy mỗi 15 phút. Job nội bộ được bật mặc định và chỉ bỏ qua khi `ENABLE_INTERNAL_CRON=false`. Repository không có cấu hình Vercel Cron hoặc GitHub Actions `schedule`; external scheduler chỉ là lựa chọn triển khai riêng có thể gọi internal runner bằng `CRON_SECRET`.
+
+### Logic thực tế
+
+```text
+1. Lấy statusIds có isCompleted=false.
+2. Tìm tasks thỏa:
+   - deadline > now
+   - deadline <= now + 60 phút
+   - reminderSentAt = null hoặc < now - 60 phút
+   - statusId thuộc nhóm status chưa hoàn thành
+3. Recipient = assigneeId ?? creatorId; batch-load email.
+4. Gửi email reminder.
+5. Chỉ sau khi gửi thành công mới set reminderSentAt = now.
+```
 
 ### Sequence Diagram
 
-```
-                   CRON Scheduler          Backend Service          Database          Email Service
-                        │                       │                      │                    │
- ──(trigger @15min)─────►│                       │                      │                    │
-                        │──(1) Execute reminder job──►│                 │                    │
-                        │                       │                      │                    │
-                        │                       │──(2) Query tasks──────►│                   │
-                        │                       │   WHERE:              │                    │
-                        │                       │     deadline <= now + 60min               │
-                        │                       │     AND deadline > now                    │
-                        │                       │     AND (reminderSentAt IS NULL           │
-                        │                       │          OR reminderSentAt <= now - 60min)│
- │                       │     AND status.isCompleted = false        │
-                        │                       │◄──(2a) Tasks list─────│                   │
-                        │                       │                      │                    │
-                        │                       │  [Không có tasks] → Kết thúc              │
-                        │                       │                      │                    │
-                        │                       │  [Có tasks] Lặp mỗi task:                │
-                        │                       │                      │                    │
-                        │                       │──(3) Resolve recipient:                   │
-                        │                       │   assignee ?? creator                     │
-                        │                       │──(4) Load user email──►│                  │
-                        │                       │◄──(4a) email──────────│                   │
-                        │                       │                      │                    │
-                        │                       │──(5) Send email────────────────────────────►│
-                        │                       │   Subject: [Nhắc hạn] Task "xxx" sắp đến hạn
-                        │                       │   Body: task name, deadline, link          │
-                        │                       │◄──(5a) Sent OK────────────────────────────│
-                        │                       │                      │                    │
-                        │                       │──(6) Update task──────►│                   │
-                        │                       │   reminderSentAt = now │                   │
-                        │                       │                       │                    │
-                        │                       │  [Lặp task tiếp theo]  │                   │
-                        │                       │                       │                    │
-                        │◄──(7) Job completed──│                        │                    │
+```text
+NestJS Scheduler       TaskNotificationService       Database          Email Service
+       │                         │                      │                    │
+       │──(trigger */15min)──────►│                      │                    │
+       │                         │──(1) Check ENABLE_INTERNAL_CRON
+       │                         │   [= false] → skip
+       │                         │──(2) Query incomplete statusIds──────────►│
+       │                         │◄──(2a) statusIds──────────────────────────│
+       │                         │──(3) Query tasks in 60-minute window─────►│
+       │                         │◄──(3a) eligible tasks─────────────────────│
+       │                         │──(4) Resolve assignee ?? creator; load email
+       │                         │──(5) Send reminder email────────────────────────►│
+       │                         │◄──(5a) success───────────────────────────────────│
+       │                         │──(6) Set reminderSentAt=now only after success►│
+       │◄──(7) Job completed─────│                      │                    │
 ```
 
-### Logic chống spam
+### Chống gửi lặp và giới hạn
 
-```
-┌─────────────────────────────────────────────────────────┐
-│               ANTI-SPAM MECHANISM                        │
-│                                                          │
-│  1. Cooldown "reminderSentAt":                           │
-│     • NULL → chưa gửi → eligible                        │
-│     • <= now - 60 phút → eligible lại                   │
-│     • > now - 60 phút → SKIP                            │
-│                                                          │
-│  2. Khi task được re-open (Done → khác):                 │
- │     • Reset reminderSentAt = NULL (khi isCompleted → !isCompleted)
-│     • Cho phép gửi lại nếu sắp hết hạn                  │
-│                                                          │
-│  3. Khi deadline thay đổi:                               │
-│     • Reset reminderSentAt = NULL                        │
-│     • Đảm bảo gửi nhắc nhở cho deadline mới             │
-│                                                          │
-│  4. Khi assignee thay đổi trên task chưa hoàn thành:     │
-│     • Reset reminderSentAt = NULL                        │
-│     • Reset overdueSentAt = NULL                         │
-│     • Người phụ trách mới vẫn nhận reminder đúng         │
-│                                                          │
-│  5. Query condition đảm bảo:                             │
-│     • Chỉ tasks chưa hoàn thành (status.isCompleted = false)
-│     • Chỉ tasks trong window 60 phút                    │
-│     • Chỉ tasks chưa gửi reminder trong 60 phút gần nhất│
-│                                                          │
-│  → Một task không bị spam email reminder trong 60 phút │
-└─────────────────────────────────────────────────────────┘
-```
+- `reminderSentAt = null` hoặc đã quá cooldown 60 phút: task đủ điều kiện gửi.
+- Gửi email thất bại: không set flag; cron sau có thể thử lại.
+- Khi task được mở lại từ completed sang non-completed, hoặc deadline/assignee thay đổi khi task chưa hoàn thành, service reset notification flags.
+- Code không dùng distributed lock; khi chạy nhiều backend instances đồng thời vẫn có rủi ro gửi trùng trong một khoảng race nhỏ.
+
+### External runner
+`GET` hoặc `POST /internal/task-notifications/run` với `Authorization: Bearer <CRON_SECRET>` cũng có thể kích hoạt job reminder. Endpoint này gọi trực tiếp service method; lịch external scheduler không được cấu hình trong repository hiện tại.
 
 ---
 
 ## Flow 14 — Cron Job: Thông báo trễ hạn
 
 ### Mô tả
-Hệ thống tự động quét mỗi **15 phút** để tìm tasks đã quá hạn và gửi email thông báo. Trên production Vercel, job này ưu tiên được trigger bởi `Vercel Cron`; nếu backend project ở Hobby thì dùng scheduler ngoài hệ thống làm fallback. Mỗi task chỉ gửi **đúng 1 lần** nhờ flag `overdueSentAt`.
+`TaskNotificationService.handleOverdueCron()` dùng NestJS `@Cron('*/15 * * * *')`, chạy mỗi 15 phút. Job nội bộ được bật mặc định và chỉ bỏ qua khi `ENABLE_INTERNAL_CRON=false`. External scheduler (nếu được cấu hình riêng) có thể gọi internal runner; repository hiện không có cấu hình lịch Vercel Cron hoặc GitHub Actions `schedule`.
+
+### Logic thực tế
+
+```text
+1. Lấy statusIds có isCompleted=false.
+2. Tìm tasks thỏa:
+   - deadline != null và deadline < now
+   - overdueSentAt = null
+   - statusId thuộc nhóm status chưa hoàn thành
+3. Recipient = assigneeId ?? creatorId; batch-load email.
+4. Gửi email overdue.
+5. Chỉ sau khi gửi thành công mới set overdueSentAt = now.
+```
 
 ### Sequence Diagram
 
-```
-                   CRON Scheduler          Backend Service          Database          Email Service
-                        │                       │                      │                    │
- ──(trigger @15min)─────►│                       │                      │                    │
-                        │──(1) Execute overdue job──►│                  │                    │
-                        │                       │                      │                    │
-                        │                       │──(2) Query tasks──────►│                   │
-                        │                       │   WHERE:              │                    │
-                        │                       │     deadline < now                        │
-                        │                       │     AND overdueSentAt IS NULL             │
-                        │                       │     AND status.isCompleted = false        │
-                        │                       │◄──(2a) Tasks list─────│                   │
-                        │                       │                      │                    │
-                        │                       │  [Có tasks] Lặp mỗi task:                │
-                        │                       │                      │                    │
-                        │                       │──(3) Resolve recipient:                   │
-                        │                       │   assignee ?? creator                     │
-                        │                       │──(4) Load user email──►│                  │
-                        │                       │                      │                    │
-                        │                       │──(5) Send email────────────────────────────►│
-                        │                       │   Subject: [Trễ hạn] Task "xxx" đã quá hạn │
-                        │                       │   Body: task name, deadline (quá), link    │
-                        │                       │                      │                    │
-                        │                       │──(6) Update task──────►│                   │
-                        │                       │   overdueSentAt = now  │                   │
-                        │                       │                       │                    │
-                        │◄──(7) Job completed──│                        │                    │
+```text
+NestJS Scheduler       TaskNotificationService       Database          Email Service
+       │                         │                      │                    │
+       │──(trigger */15min)──────►│                      │                    │
+       │                         │──(1) Check ENABLE_INTERNAL_CRON
+       │                         │   [= false] → skip
+       │                         │──(2) Query incomplete statusIds──────────►│
+       │                         │◄──(2a) statusIds──────────────────────────│
+       │                         │──(3) Query overdue tasks────────────────►│
+       │                         │◄──(3a) eligible tasks────────────────────│
+       │                         │──(4) Resolve assignee ?? creator; load email
+       │                         │──(5) Send overdue email────────────────────────►│
+       │                         │◄──(5a) success──────────────────────────────────│
+       │                         │──(6) Set overdueSentAt=now only after success►│
+       │◄──(7) Job completed─────│                      │                    │
 ```
 
-### Anti-spam tương tự Flow 13
+### Chống gửi lặp và giới hạn
 
-- `overdueSentAt = NULL` → chưa gửi → gửi & set flag
-- Re-open task → reset `overdueSentAt = NULL`
-- Thay đổi deadline → reset `overdueSentAt = NULL`
+- `overdueSentAt = null` là điều kiện để task được chọn; sau khi gửi thành công, service set flag.
+- Gửi email thất bại: không set flag; cron sau có thể thử lại.
+- Khi task được mở lại từ completed sang non-completed, hoặc deadline/assignee thay đổi khi task chưa hoàn thành, service reset notification flags.
+- Không có distributed lock; không nên hiểu `overdueSentAt` là bảo đảm exactly-once khi chạy nhiều backend instances đồng thời.
+
+### External runner
+`GET` hoặc `POST /internal/task-notifications/run` với `Authorization: Bearer <CRON_SECRET>` gọi lần lượt reminder rồi overdue. Khi dùng external scheduler, nên tắt scheduler nội bộ bằng `ENABLE_INTERNAL_CRON=false` để tránh chạy trùng.
 
 ---
 
 ## Flow 15 — JWT Authentication Guard
 
 ### Mô tả
-Middleware/Guard xác thực JWT token cho mọi API yêu cầu đăng nhập. Áp dụng trước tất cả business logic.
+`JwtAuthGuard` sử dụng Passport strategy `jwt`. `JwtStrategy` lấy Bearer token, xác minh chữ ký và thời hạn bằng `JWT_SECRET`; `validate(payload)` trả lại JWT payload. Strategy hiện không truy vấn User trong Database và không tự kiểm tra membership của group.
 
 ### Sequence Diagram
 
-```
-Client              AuthGuard              JWT Service           Database
- │                      │                       │                   │
- │──(1) Request + Header──►│                    │                   │
- │   Authorization: Bearer <token>              │                   │
- │                      │                       │                   │
- │                      │  [Header thiếu/sai format]                │
- │                      │──► 401 "Token không được cung cấp"        │
- │                      │                       │                   │
- │                      │──(2) Extract token────►│                   │
- │                      │                       │──(3) Verify signature
- │                      │                       │   + Check expiry   │
- │                      │                       │                   │
- │                      │                       │  [Invalid/Expired] │
- │                      │◄──(3a) Error──────────│                   │
- │◄──401 "Token không hợp lệ hoặc đã hết hạn"──│                  │
- │                      │                       │                   │
- │                      │◄──(3b) Decoded payload│                   │
- │                      │   { sub: userId, email }                  │
- │                      │                       │                   │
- │                      │──(4) Find user by id───────────────────────►│
- │                      │◄──(4a) User record──────────────────────────│
- │                      │                       │                   │
- │                      │  [User not found / deleted]               │
- │                      │──► 401 "Tài khoản không tồn tại"          │
- │                      │                       │                   │
- │                      │──(5) Attach user to request               │
- │                      │   req.user = userDoc                      │
- │                      │                       │                   │
- │                      │──(6) next() → Business Logic              │
+```text
+Client              JwtAuthGuard / Passport       JwtStrategy          Controller
+ │                         │                          │                    │
+ │──(1) Request + Bearer──►│                          │                    │
+ │                         │──(2) Extract token───────►│                    │
+ │                         │                          │──(3) Verify signature
+ │                         │                          │    + expiration
+ │                         │                          │──(4) validate(payload)
+ │                         │                          │    return payload
+ │                         │◄──(5) Authenticated──────│                    │
+ │                         │    request.user = payload│                    │
+ │                         │──(6) next()──────────────────────────────────►│
+ │                         │                          │                    │
 ```
 
-### Kiểm tra quyền bổ sung (Authorization)
+**Xử lý lỗi:** Thiếu/sai Bearer token, chữ ký không hợp lệ hoặc token hết hạn → 401. JWT Strategy không thực hiện truy vấn `users` để kiểm tra tài khoản đã bị xóa sau khi token được phát hành.
 
-Sau AuthGuard, một số API cần kiểm tra thêm:
+### Authorization được thực hiện riêng
 
+- `GroupMemberGuard`: kiểm tra membership theo `groupId` và `user.sub`; có nhánh phục hồi membership cho owner hoặc invite đã accepted theo implementation.
+- `GroupAdminGuard`: cho phép group owner hoặc membership có role `owner`/`admin`; được áp dụng cho các thao tác quản trị tương ứng.
+- `GroupOwnerGuard`: chỉ cho phép `group.ownerId` trùng với `user.sub`; chỉ áp dụng ở route thực sự gắn guard này.
+- Xóa Task: `TaskService.deleteTask()` tự kiểm tra membership và chỉ cho phép role `owner` hoặc `admin`. Task Creator không có quyền xóa chỉ vì là người tạo.
+
+Không mô tả `TaskPermissionGuard` như một guard đang được triển khai nếu không có class/route tương ứng trong source code.
+
+---
+
+## Flow 16 — Cập nhật profile
+
+### Mô tả
+User đã đăng nhập có thể cập nhật tên hiển thị và/hoặc avatar của chính mình. Email và trạng thái xác thực email không được cập nhật bởi endpoint này.
+
+### Sequence Diagram
+
+```text
+User          Frontend              AuthController / AuthService       Database
+ │               │                              │                         │
+ │──(1) Sửa name/avatar──►│                     │                         │
+ │               │──(2) PATCH /auth/me─────────►│                         │
+ │               │   Bearer JWT                 │                         │
+ │               │                              │──(3) JwtAuthGuard       │
+ │               │                              │──(4) Validate DTO:
+ │               │                              │   name optional, 1–100 chars
+ │               │                              │   avatar optional URL hoặc null
+ │               │                              │──(5) Nếu không gửi field:
+ │               │                              │   getProfile(user.sub)──►│
+ │               │                              │──(6) Nếu có field:
+ │               │                              │   trim name; set avatar URL/null
+ │               │                              │   findByIdAndUpdate────────►│
+ │               │                              │◄──(7) Updated profile──────│
+ │               │◄──(8) 200 { profile }────────│                         │
+ │◄──(9) Refresh thông tin tài khoản──│        │                         │
 ```
-┌────────────────────────────────────────────────────┐
-│            AUTHORIZATION CHECKS                     │
-│                                                     │
-│  MemberGuard (Check member của group):              │
-│    → Query group_members WHERE groupId AND userId   │
-│    → 403 nếu không phải member                      │
-│                                                     │
-│  AdminGuard (Check owner/admin của group):          │
-│    → ownerId == currentUser OR role in owner/admin  │
-│    → 403 nếu không phải manager                     │
-│                                                     │
-│  OwnerGuard (Check owner của group):                │
-│    → Query group_members WHERE role = "owner"       │
-│    → 403 nếu không phải owner                       │
-│                                                     │
-│  TaskPermissionGuard (Xóa task):                    │
-│    → Check user == group owner OR task creator       │
-│    → 403 nếu không đủ quyền                         │
-│                                                     │
-│  Áp dụng:                                           │
-│    @UseGuards(AuthGuard, MemberGuard)               │
-│    @UseGuards(AuthGuard, AdminGuard)                │
-│    @UseGuards(AuthGuard, OwnerGuard)                │
-└────────────────────────────────────────────────────┘
+
+**Business Rules**
+- `PATCH /auth/me` yêu cầu JWT.
+- Chỉ field được gửi mới được cập nhật; `name` được trim; `avatar: null` dùng để xóa avatar.
+- Nếu body không có `name` và `avatar`, service trả profile hiện tại, không ghi DB.
+- Response gồm `_id`, `name`, `email`, `avatar`, `emailVerified`; `passwordHash` và token nội bộ không được trả về.
+- Lỗi chính: 400 validation; 401 JWT không hợp lệ; 404 user không tồn tại.
+
+---
+
+## Flow 17 — Đổi mật khẩu
+
+### Mô tả
+User đã đăng nhập đổi mật khẩu bằng cách xác minh mật khẩu hiện tại. Flow này chỉ áp dụng cho tài khoản có `passwordHash` (email/password).
+
+### Sequence Diagram
+
+```text
+User          Frontend              AuthController / AuthService       Database
+ │               │                              │                         │
+ │──(1) Nhập current/new password──►│           │                         │
+ │               │──(2) POST /auth/change-password──►│                    │
+ │               │   Bearer JWT                 │                         │
+ │               │                              │──(3) JwtAuthGuard       │
+ │               │                              │──(4) Load user + passwordHash►│
+ │               │                              │◄──(4a) User──────────────│
+ │               │                              │──(5) Có passwordHash?
+ │               │                              │   [Không] → 400 (không hỗ trợ local password)
+ │               │                              │──(6) bcrypt.compare(currentPassword, hash)
+ │               │                              │   [Sai] → 401
+ │               │                              │──(7) newPassword == currentPassword?
+ │               │                              │   [Có] → 400
+ │               │                              │──(8) Validate newPassword min 6
+ │               │                              │──(9) bcrypt.hash + save passwordHash──►│
+ │               │◄──(10) 200 "Đổi mật khẩu thành công"──│                  │
+ │◄──(11) Hiển thị thông báo thành công──│      │                         │
 ```
+
+**Business Rules**
+- `POST /auth/change-password` yêu cầu JWT; DTO yêu cầu `currentPassword` và `newPassword` dạng string, `newPassword` tối thiểu 6 ký tự.
+- Mật khẩu hiện tại phải khớp bcrypt hash.
+- Mật khẩu mới phải khác mật khẩu hiện tại.
+- Tài khoản không có `passwordHash` (ví dụ tài khoản Google-only) không dùng được flow này.
+- Đổi mật khẩu không thu hồi các JWT đã phát hành; code hiện tại không có token revocation.
+- Lỗi chính: 400 validation/mật khẩu mới trùng/tài khoản không có local password; 401 mật khẩu hiện tại sai hoặc JWT không hợp lệ; 404 user không tồn tại.
+
+---
+
+## Flow 18 — Quên và đặt lại mật khẩu
+
+### Mô tả
+Hai endpoint public cho phép tài khoản email/password đã xác thực yêu cầu email đặt lại mật khẩu, sau đó đặt mật khẩu mới bằng token một lần có thời hạn.
+
+### Flow 18a — Yêu cầu đặt lại mật khẩu
+
+```text
+User          Frontend              AuthController / AuthService       Database / Email
+ │               │                              │                         │
+ │──(1) Nhập email──►│                          │                         │
+ │               │──(2) POST /auth/forgot-password──►│                    │
+ │               │   (public, không cần JWT)     │                         │
+ │               │                              │──(3) Normalize email lower+trim
+ │               │                              │──(4) Find verified user có passwordHash►│
+ │               │                              │
+ │               │                              │   [Không tồn tại/chưa verify/không có passwordHash]
+ │               │◄──(5) 200 generic message────│                         │
+ │               │                              │
+ │               │                              │   [Tài khoản đủ điều kiện]
+ │               │                              │──(6) Generate UUID token, expiry = now+1h
+ │               │                              │──(7) Save reset token───────────────►│
+ │               │                              │──(8) Send email link:
+ │               │                              │   /reset-password?token=...────────►│
+ │               │◄──(9) 200 generic message────│                         │
+```
+
+Nếu gửi SMTP thất bại, service xóa `passwordResetToken` và `passwordResetExpiresAt` vừa lưu rồi trả 400; frontend cần hiển thị lỗi gửi email.
+
+### Flow 18b — Đặt lại mật khẩu
+
+```text
+User          Frontend              AuthController / AuthService       Database
+ │               │                              │                         │
+ │──(1) Mở link trong email──►│                 │                         │
+ │               │──(2) Nhập token + newPassword│                         │
+ │               │──(3) POST /auth/reset-password──►│                     │
+ │               │   (public, không cần JWT)     │                         │
+ │               │                              │──(4) Find user by passwordResetToken►│
+ │               │                              │   [Không tìm thấy] → 400 invalid/used
+ │               │                              │──(5) Check expiresAt
+ │               │                              │   [Hết hạn] clear token → 400
+ │               │                              │──(6) bcrypt.hash(newPassword)
+ │               │                              │──(7) Save passwordHash; clear reset token/expiry►│
+ │               │◄──(8) 200 "Đặt lại mật khẩu thành công, vui lòng đăng nhập lại"──│
+ │◄──(9) Redirect /login──│                    │                         │
+```
+
+**Business Rules**
+- `POST /auth/forgot-password` và `POST /auth/reset-password` là public, không yêu cầu JWT.
+- Chỉ user có `isEmailVerified=true` và `passwordHash` mới nhận email reset; tài khoản không tồn tại, chưa verify hoặc Google-only đều nhận cùng response 200 để hạn chế user enumeration.
+- Reset token là UUID, có hiệu lực 1 giờ; token và expiry được xóa sau khi reset thành công hoặc khi phát hiện hết hạn.
+- `newPassword` tối thiểu 6 ký tự; không áp dụng rule đăng ký 6–12 ký tự/hoa/thường/số/ký tự đặc biệt cho DTO reset hiện tại.
+- Token chỉ dùng được một lần trong luồng tuần tự; không khẳng định bảo vệ race condition đồng thời nếu chưa có kiểm thử.
+- Đặt lại mật khẩu không có cơ chế thu hồi JWT đã phát hành trong implementation hiện tại.
 
 ---
 
 ## 📊 Tổng quan tất cả Flows
+
+Bổ sung Flow 16 (profile), Flow 17 (change password), Flow 18 (forgot/reset password). Flow 3 là dự kiến. Internal notification runner hỗ trợ GET/POST `/internal/task-notifications/run` với CRON_SECRET; không hiển thị Swagger.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                    SYSTEM FLOW MAP                               │
 │                                                                  │
 │  ┌─── AUTH ──────────────────────────────────────┐               │
-│  │  Flow 1: Register → Verify Email → Login      │               │
+│  │  Flow 1: Register → Verify Email              │               │
 │  │  Flow 2: Login (Email/Password)               │               │
-│  │  Flow 3: Login (Google/Firebase)              │               │
-│  │  Flow 15: JWT Guard (tất cả protected APIs)   │               │
+│  │  Flow 3: Google Login (planned, inactive)     │               │
+│  │  Flow 15: JWT Guard (protected APIs)          │               │
+│  │  Flow 16: Update Profile                      │               │
+│  │  Flow 17: Change Password                     │               │
+│  │  Flow 18: Forgot / Reset Password             │               │
 │  └───────────────────────────────────────────────┘               │
 │                          │                                       │
 │                          ▼                                       │
@@ -1107,8 +1259,8 @@ Sau AuthGuard, một số API cần kiểm tra thêm:
 │                          ▼                                       │
 │  ┌─── MONITORING ────────────────────────────────┐               │
 │  │  Flow 12: Dashboard (Aggregation)             │               │
-│  │  Flow 13: Cron - Reminder (5min, anti-spam)   │               │
-│  │  Flow 14: Cron - Overdue (10min, anti-spam)   │               │
+│  │  Flow 13: Cron - Reminder (15min, anti-spam)   │               │
+│  │  Flow 14: Cron - Overdue (15min, anti-spam)   │               │
 │  └───────────────────────────────────────────────┘               │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘

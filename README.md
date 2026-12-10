@@ -49,7 +49,7 @@ Hệ thống hiện hỗ trợ các nhóm tính năng chính sau:
 
 Trong local environment hiện tại:
 
-- Docker chỉ dùng để khởi chạy hạ tầng MongoDB local:
+- Docker chỉ dùng để khởi chạy hạ tầng MongoDB và Mailpit local:
   - `mongo`
   - `mongo-express`
   - `mailpit`
@@ -59,7 +59,7 @@ Trong local environment hiện tại:
 
 Điều này có nghĩa:
 - `docker compose up -d` **không** chạy backend/frontend
-- Docker hiện chỉ phục vụ MongoDB local và replica set init để transaction hoạt động đúng
+- Docker hiện phục vụ MongoDB local (replica set init để transaction hoạt động đúng) và Mailpit SMTP dev
 
 ## 3. Quick links
 
@@ -67,10 +67,11 @@ Trong local environment hiện tại:
 - Frontend README: [apps/frontend/README.md](./apps/frontend/README.md)
 - API spec: [docs/api-specification.md](./docs/api-specification.md)
 - System flows: [docs/system-flows.md](./docs/system-flows.md)
+- Database diagram: [docs/database-diagram.drawio.xml](./docs/database-diagram.drawio.xml)
 
 ## 4. Start project ở local bằng Docker
 
-Phần này mô tả đúng theo hiện trạng repo: dùng Docker cho MongoDB local, còn backend/frontend chạy riêng bằng `pnpm`.
+Phần này mô tả đúng theo hiện trạng repo: dùng Docker cho MongoDB và Mailpit local, còn backend/frontend chạy riêng bằng `pnpm`.
 
 ### Bước 1. Cài prerequisites
 
@@ -134,6 +135,7 @@ pnpm docker:up
 Các service được khởi chạy:
 - `mongo`
 - `mongo-express`
+- `mailpit`
 - `mongo-init-replica`
 
 Trong đó:
@@ -189,6 +191,8 @@ Những điểm tối thiểu cần kiểm tra:
   - `MONGODB_URI` phải trỏ đúng Mongo local có replica set
   - nếu dùng Docker của repo, dùng host port `27018`
   - `FRONTEND_URL=http://localhost:5173`
+  - Mailpit local: `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `SMTP_SECURE=false`; để trống `SMTP_USER` và `SMTP_PASS`.
+  - Với chứng chỉ TLS tự ký của Mailpit, cấu hình `NODE_EXTRA_CA_CERTS` trỏ tới đường dẫn tuyệt đối của `docker/mailpit/cert.pem` trước khi khởi chạy Node.js. Không tắt kiểm tra TLS toàn cục; không dùng cấu hình Mailpit cho production.
 - frontend:
   - `VITE_API_BASE_URL=http://localhost:6868/api`
 
@@ -224,7 +228,7 @@ pnpm dev:fe
 
 Lưu ý:
 - backend và frontend hiện không chạy trong Docker
-- Docker local ở đây chỉ cấp hạ tầng MongoDB
+- Docker local ở đây chỉ cấp hạ tầng MongoDB và Mailpit
 
 ### Bước 7. Verify toàn hệ thống
 
@@ -246,7 +250,7 @@ Smoke check gợi ý:
 
 ### Bước 8. Dừng Docker
 
-Khi không cần Mongo local nữa:
+Khi không cần MongoDB và Mailpit local nữa:
 
 ```bash
 docker compose down
