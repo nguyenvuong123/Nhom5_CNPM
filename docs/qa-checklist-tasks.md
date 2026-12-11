@@ -12,7 +12,7 @@ Generated during hardening session. All items must pass before merging to produc
 | 2   | `GET /api/groups/:groupId/tasks` (kanban view)                           | 200 + `{ statuses: [...] }` array |
 | 3   | `GET /api/groups/:groupId/tasks/:taskId`                                 | 200 + full task detail            |
 | 4   | `PATCH /api/groups/:groupId/tasks/:taskId` (update title only)           | 200 + updated task                |
-| 5   | `DELETE /api/groups/:groupId/tasks/:taskId` as creator                   | 200                               |
+| 5 | `DELETE /api/groups/:groupId/tasks/:taskId` as group admin (creator or non-creator) | 200 |
 | 6   | `DELETE /api/groups/:groupId/tasks/:taskId` as group owner (non-creator) | 200                               |
 
 ---
@@ -23,7 +23,8 @@ Generated during hardening session. All items must pass before merging to produc
 | --- | -------------------------------------------------------------------------------------- | -------- |
 | 7   | `POST /api/groups/:groupId/tasks` without JWT                                          | 401      |
 | 8   | `POST /api/groups/:groupId/tasks` as non-member of the group                           | 403      |
-| 9   | `DELETE /api/groups/:groupId/tasks/:taskId` as regular member (non-creator, non-owner) | 403      |
+| 9 | `DELETE /api/groups/:groupId/tasks/:taskId` as regular member (non-creator) | 403 |
+| 9a | Delete task as regular member who created the task | 403 |
 | 10  | `PATCH /api/groups/:groupId/tasks/:taskId` as non-member                               | 403      |
 
 ---
@@ -32,14 +33,14 @@ Generated during hardening session. All items must pass before merging to produc
 
 | #   | Action                                                           | Expected                          |
 | --- | ---------------------------------------------------------------- | --------------------------------- |
-| 11  | `POST` with invalid (non-ObjectId) `groupId` param               | 404 `Nhóm không tồn tại`          |
+| 11 | POST task with valid JWT and invalid groupId | HTTP 400 from GroupMemberGuard; direct service unit call throws NotFoundException (404) |
 | 12  | `PATCH` with invalid (non-ObjectId) `taskId` param               | 404 `Task không tồn tại`          |
 | 13  | `POST` with `statusId` that belongs to a different group         | 400                               |
 | 14  | `POST` with `assigneeId` of a user NOT in the group              | 400                               |
 | 15  | `POST` with `deadline` set to a past timestamp                   | 400                               |
 | 16  | `POST` without `statusId` when no default status exists in group | 400                               |
 | 17  | `POST` with an invalid (non-ObjectId) string in `labelIds` array | 400                               |
-| 18  | `GET /kanban` with invalid (non-ObjectId) `groupId`              | 200 `{ statuses: [] }` (graceful) |
+| 18 | `GET /api/groups/:groupId/tasks` with valid JWT and invalid groupId | HTTP 400 from GroupMemberGuard; direct service unit call returns empty statuses |
 
 ---
 
@@ -59,12 +60,13 @@ Generated during hardening session. All items must pass before merging to produc
 | #   | Scenario                                                                           | Expected                                                       |
 | --- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | 23  | Seed: task with `deadline = now+30min`, `reminderSentAt = null`, incomplete status | Reminder email sent; `reminderSentAt` set in DB after cron run |
-| 24  | Run same cron again on same task (flag already set)                                | Email NOT sent again                                           |
+| 24 | Run reminder cron with reminderSentAt within the last 60 minutes | Email NOT sent again during cooldown |
+| 24a | Run reminder cron with reminderSentAt older than 60 minutes, incomplete status and future deadline within 60 minutes | Email sent to valid recipient; timestamp updated after successful send |
 | 25  | Task with `deadline = now+90min` (outside 60-min window)                           | Reminder NOT sent                                              |
 | 26  | Task with `deadline = now-10min` (already past)                                    | Reminder NOT sent (deadline `$gt: now` filter)                 |
 | 27  | Task with completed status                                                         | Reminder NOT sent (filtered by `isCompleted = false`)          |
 | 28  | Cron SMTP failure → check DB                                                       | `reminderSentAt` remains `null`; next run retries              |
-| 29  | Verify reminder email subject contains `[Nhắc hạn]`                                |                                                                |
+| 29 | Verify reminder email subject | Subject contains `[Nhắc hạn]` |
 
 ---
 
@@ -77,7 +79,7 @@ Generated during hardening session. All items must pass before merging to produc
 | 32  | Task with `deadline = null`                                                       | Overdue NOT sent (`$ne: null` filter)                        |
 | 33  | Task with completed status                                                        | Overdue NOT sent                                             |
 | 34  | Cron SMTP failure → check DB                                                      | `overdueSentAt` remains `null`; next run retries             |
-| 35  | Verify overdue email subject contains `[Trễ hạn]` (NOT `[Quá hạn]`)               |                                                              |
+| 35 | Verify overdue email subject | Subject contains `[Trễ hạn]` as prefix, not `[Quá hạn]` |
 
 ---
 
@@ -95,8 +97,8 @@ Generated during hardening session. All items must pass before merging to produc
 
 | #   | Check                                                                                                                                                    |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 39  | Run slow-query profiler during both cron jobs — confirm exactly 3 DB queries per cron (status distinct + task find + user find) regardless of task count |
-| 40  | Confirm `deadline` + `reminderSentAt` + `overdueSentAt` indexes exist on `tasks` collection                                                              |
+| 39 | Profile database operations during both cron jobs | Up to 3 primary read operations. Early returns may use fewer reads. Each successful email send is followed by an updateOne attempt. No per-task user lookup (N+1). |
+| 40 | Inspect indexes on tasks collection | Separate compound indexes `{ deadline: 1, reminderSentAt: 1 }` and `{ deadline: 1, overdueSentAt: 1 }` |
 | 41  | Confirm compound index on `(groupId, statusId)` exists for kanban query                                                                                  |
 
 ---
