@@ -1,0 +1,26 @@
+name: Request production deployment
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  dispatch:
+    if: >-
+      github.repository == 'nguyenvuong123/Nhom5_CNPM' &&
+      vars.N5_CD_ENABLED == 'true' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml' &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Request verified deployment
+        env:
+          GH_TOKEN: ${{ secrets.N5_DEPLOY_TOKEN }}
+          CI_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          gh api --method POST repos/nguyenvuong123/Nhom5_Deploy/actions/workflows/deploy.yml/dispatches \
+            -f ref=main -f "inputs[ci_id]=$CI_ID" --silent
