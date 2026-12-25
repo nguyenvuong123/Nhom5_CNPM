@@ -1,2 +1,4 @@
 # Người review bắt buộc cho các PR vào main (cần approve trước khi merge).
-* @nguyenvuong123
+# Có nhiều code owner để tác giả PR luôn có người khác approve được
+# (GitHub không cho tác giả tự approve PR của mình).
+* @nguyenvuong123 @tudinh8 @duongnguyenducanh
