@@ -8,6 +8,8 @@ import { AuthModule } from './modules/auth/auth.module';
 import { GroupModule } from './modules/group/group.module';
 import { TaskModule } from './modules/task/task.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
+import { QuickModule } from './modules/quick/quick.module';
+import { AdminModule } from './modules/admin/admin.module';
 
 @Module({
   imports: [
@@ -48,6 +50,8 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
     GroupModule,
     TaskModule,
     DashboardModule,
+    QuickModule,
+    AdminModule,
   ],
   controllers: [AppController],
   providers: [AppService],

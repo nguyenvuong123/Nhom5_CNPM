@@ -853,7 +853,8 @@ describe('TaskService', () => {
   // =========================================================================
 
   describe('deleteTask', () => {
-    function setupDeleteMocks(role: GroupRole | null) {
+    function setupDeleteMocks(role: GroupRole | null, systemRole = 'user') {
+      userModel.findById.mockReturnValue(selectLeanExec({ role: systemRole }));
       taskModel.findOne.mockReturnValue({
         select: jest
           .fn()
@@ -883,6 +884,14 @@ describe('TaskService', () => {
 
       expect(taskModel.deleteOne).toHaveBeenCalled();
       expect(taskLabelModel.deleteMany).toHaveBeenCalled();
+    });
+
+    it('should allow system admin to delete task without group membership', async () => {
+      setupDeleteMocks(null, 'admin');
+      await expect(
+        service.deleteTask(GROUP_ID, TASK_ID, USER_ID),
+      ).resolves.toBeUndefined();
+      expect(taskModel.deleteOne).toHaveBeenCalled();
     });
 
     it('should allow group admin to delete task', async () => {

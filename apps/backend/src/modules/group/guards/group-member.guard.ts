@@ -63,6 +63,25 @@ export class GroupMemberGuard implements CanActivate {
     }
 
     // Bước 1: tìm membership. Compound unique index {groupId, userId} đảm bảo tra cứu nhanh.
+    // Admin hệ thống: vào mọi nhóm với quyền owner (không ghi membership vào DB).
+    if (user.isSystemAdmin) {
+      const adminGroup = await this.groupModel
+        .findById(groupId)
+        .select({ _id: 1 })
+        .lean()
+        .exec();
+      if (!adminGroup) {
+        throw new NotFoundException(GROUP_ERRORS.NOT_FOUND);
+      }
+      request.groupMembership = {
+        groupId: adminGroup._id.toString(),
+        userId: user.sub,
+        role: GroupRole.OWNER,
+        joinedAt: new Date(),
+      };
+      return true;
+    }
+
     const member = await this.groupMemberModel
       .findOne({ groupId, userId: user.sub })
       .lean()

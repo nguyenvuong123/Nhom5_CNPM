@@ -14,6 +14,15 @@ function parseAllowedOrigins(configService: ConfigService): {
     exactOrigins.add(singleOrigin.trim());
   }
 
+  // Origin công khai của chính backend (vd: trang đăng nhập OAuth cho AWS Quick
+  // submit form về cùng domain — trình duyệt vẫn gửi header Origin).
+  [
+    configService.get<string>('APP_BASE_URL'),
+    configService.get<string>('QUICK_PUBLIC_BASE_URL'),
+  ]
+    .map((origin) => origin?.trim().replace(/\/+$/, ''))
+    .filter((origin): origin is string => Boolean(origin))
+    .forEach((origin) => exactOrigins.add(origin));
   if (multipleOrigins?.trim()) {
     multipleOrigins
       .split(',')

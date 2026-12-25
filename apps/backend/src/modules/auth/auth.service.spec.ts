@@ -10,7 +10,7 @@ import { getModelToken } from '@nestjs/mongoose';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
-import { User } from './schemas/user.schema';
+import { SystemRole, User } from './schemas/user.schema';
 import { MailService } from '../../common/mail/mail.service';
 
 jest.mock('bcryptjs', () => ({
@@ -440,6 +440,7 @@ describe('AuthService', () => {
         name: baseUser.name,
         email: baseUser.email,
         avatar: null,
+        role: SystemRole.USER,
       });
       // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(jwtService.sign as jest.Mock).toHaveBeenCalledWith({
@@ -530,6 +531,7 @@ describe('AuthService', () => {
         email: baseUser.email,
         avatar: null,
         emailVerified: true,
+        role: SystemRole.USER,
       });
     });
 
@@ -602,6 +604,7 @@ describe('AuthService', () => {
         email: 'e@e.com',
         avatar: null,
         emailVerified: true,
+        role: SystemRole.USER,
       });
 
       await service.updateProfile('user-id-123', {});

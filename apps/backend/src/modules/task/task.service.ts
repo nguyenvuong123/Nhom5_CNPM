@@ -26,7 +26,7 @@ import {
   GroupMember,
   GroupMemberDocument,
 } from '../group/schemas/group-member.schema';
-import { User, UserDocument } from '../auth/schemas/user.schema';
+import { SystemRole, User, UserDocument } from '../auth/schemas/user.schema';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { ListMyTaskQueryDto } from './dto/list-my-task-query.dto';
 import { ListTaskQueryDto } from './dto/list-task-query.dto';
@@ -1563,15 +1563,9 @@ export class TaskService {
     }
 
     // Bước 2: Kiểm tra quyền xóa — chỉ owner/admin của group
-    const membership = await this.groupMemberModel
-      .findOne({ groupId: groupObjectId, userId: requesterObjectId })
-      .select({ role: 1 })
-      .lean()
-      .exec();
-
-    const isManager =
-      membership?.role === GroupRole.OWNER ||
-      membership?.role === GroupRole.ADMIN;
+    const isManager = this._isManagerRole(
+      await this._getMembershipRole(groupObjectId, requesterObjectId),
+    );
     if (!isManager) {
       throw new ForbiddenException(TASK_ERRORS.FORBIDDEN_DELETE);
     }
@@ -1735,6 +1729,11 @@ export class TaskService {
     groupObjectId: Types.ObjectId,
     userObjectId: Types.ObjectId,
   ): Promise<GroupRole | null> {
+    // Admin hệ thống có quyền như owner ở mọi nhóm.
+    if (await this._isSystemAdmin(userObjectId)) {
+      return GroupRole.OWNER;
+    }
+
     const membership = await this.groupMemberModel
       .findOne({ groupId: groupObjectId, userId: userObjectId })
       .select({ role: 1 })
@@ -1742,6 +1741,15 @@ export class TaskService {
       .exec();
 
     return membership?.role ?? null;
+  }
+
+  private async _isSystemAdmin(userObjectId: Types.ObjectId): Promise<boolean> {
+    const user = await this.userModel
+      .findById(userObjectId)
+      .select({ role: 1 })
+      .lean()
+      .exec();
+    return user?.role === SystemRole.ADMIN;
   }
 
   private _isManagerRole(role: GroupRole | null | undefined): boolean {

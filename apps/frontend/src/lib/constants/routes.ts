@@ -26,6 +26,8 @@ export const ROUTES = {
   GROUPS: '/groups',
   TASKS: '/tasks',
   MY_TASKS: '/my-tasks',
+  AWS_QUICK_SETUP: '/settings/aws-quick',
+  ADMIN: '/admin',
   GROUP_DETAIL: '/groups/:groupId',
   GROUP_DETAIL_OVERVIEW: '/groups/:groupId/overview',
   GROUP_DETAIL_TASKS: '/groups/:groupId/tasks',

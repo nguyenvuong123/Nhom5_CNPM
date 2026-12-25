@@ -45,6 +45,11 @@ export class GroupOwnerGuard implements CanActivate {
     }
 
     // So sánh ownerId với sub của JWT (cả hai đang là string sau .lean())
+    // Admin hệ thống có toàn quyền như owner ở mọi nhóm.
+    if (user.isSystemAdmin) {
+      return true;
+    }
+
     const isOwner = group.ownerId.toString() === user.sub;
     if (!isOwner) {
       this.logger.warn(

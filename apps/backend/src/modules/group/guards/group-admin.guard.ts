@@ -50,6 +50,11 @@ export class GroupAdminGuard implements CanActivate {
       throw new NotFoundException(GROUP_ERRORS.NOT_FOUND);
     }
 
+    // Admin hệ thống có toàn quyền như owner ở mọi nhóm.
+    if (user.isSystemAdmin) {
+      return true;
+    }
+
     if (group.ownerId.toString() === user.sub) {
       await this.groupMemberModel.updateOne(
         { groupId: group._id, userId: group.ownerId },
