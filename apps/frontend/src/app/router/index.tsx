@@ -18,6 +18,8 @@ const GroupDetailPage = lazy(() => import('@/pages/GroupDetailPage'));
 const GroupMembersPage = lazy(() => import('@/pages/GroupMembersPage'));
 const GroupOverviewPage = lazy(() => import('@/pages/GroupOverviewPage'));
 const GroupTasksPage = lazy(() => import('@/pages/GroupTasksPage'));
+const AdminPage = lazy(() => import('@/pages/AdminPage'));
+const AwsQuickSetupPage = lazy(() => import('@/pages/AwsQuickSetupPage'));
 const InviteAcceptPage = lazy(() => import('@/pages/InviteAcceptPage'));
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'));
 
@@ -65,6 +67,8 @@ export const router = createBrowserRouter([
       { path: ROUTES.GROUPS, element: withRouteSuspense(<GroupsPage />) },
       { path: ROUTES.TASKS, element: withRouteSuspense(<TasksPage />) },
       { path: ROUTES.MY_TASKS, element: withRouteSuspense(<MyTasksPage />) },
+      { path: ROUTES.AWS_QUICK_SETUP, element: withRouteSuspense(<AwsQuickSetupPage />) },
+      { path: ROUTES.ADMIN, element: withRouteSuspense(<AdminPage />) },
       {
         path: ROUTES.GROUP_DETAIL,
         element: withRouteSuspense(<GroupDetailPage />),

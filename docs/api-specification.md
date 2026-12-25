@@ -22,6 +22,15 @@
 
 ## 1. Quy ước chung
 
+### 1.0 API root
+
+| | |
+|---|---|
+| **Endpoint** | `GET /` |
+| **Auth** | ❌ Public |
+
+Với prefix `/api`, đây là `GET /api`, trả text `Hello World!` (200). Đây không phải health check toàn diện của MongoDB/SMTP.
+
 ### 1.1 Authentication Header
 
 Tất cả API yêu cầu xác thực sử dụng JWT Bearer token:
@@ -50,30 +59,19 @@ Authorization: Bearer <access_token>
 }
 ```
 
-### 1.3 Pagination
+### 1.3 Query parameters cho API danh sách
 
-Các API danh sách hỗ trợ pagination:
+Repository hiện không áp dụng một cơ chế pagination `page`/`limit` chung cho tất cả API danh sách. Query parameters được xác định riêng theo DTO/controller:
 
-| Query Param | Type   | Default | Description        |
-|-------------|--------|---------|--------------------|
-| `page`      | number | 1       | Trang hiện tại     |
-| `limit`     | number | 20      | Số items mỗi trang |
+| Endpoint | Query parameters thực tế |
+|---|---|
+| `GET /groups/status-presets` | `search` (optional), `limit` (default 20, max 50) |
+| `GET /groups/label-presets` | `search` (optional), `limit` (default 20, max 50) |
+| `GET /groups/member-candidates` | `search` (optional), `limit` (default 20, max 50) |
+| `GET /groups/:groupId/tasks` và `GET /groups/:groupId/tasks/list` | `assigneeId`, `assigneeIds`, `labelIds`, `statusIds`, `dateFrom`, `dateTo`, `search`; cùng dùng `ListTaskQueryDto`, không có `page`/`limit` |
+| `GET /tasks/my` | `q`, `groupIds`, `statusIds`, `labelIds`, `dateFrom`, `dateTo`; không có `page`/`limit` |
 
-**Paginated Response:**
-```json
-{
-  "statusCode": 200,
-  "data": {
-    "items": [...],
-    "meta": {
-      "totalItems": 100,
-      "itemsPerPage": 20,
-      "totalPages": 5,
-      "currentPage": 1
-    }
-  }
-}
-```
+Các endpoint danh sách khác chỉ nhận query parameters được mô tả tại mục riêng tương ứng. Không suy diễn response `items/meta` hoặc pagination nếu controller/service không triển khai.
 
 ---
 
@@ -92,7 +90,7 @@ Các API danh sách hỗ trợ pagination:
 {
   "name": "string (required)",
   "email": "string (required, valid email)",
-  "password": "string (required, min 6 chars)"
+  "password": "string (required, 6–12 ký tự, có hoa/thường/số/ký tự đặc biệt, không khoảng trắng)"
 }
 ```
 
@@ -109,11 +107,11 @@ Các API danh sách hỗ trợ pagination:
 
 **Business Rules:**
 - Email phải unique
-- Password tối thiểu 6 ký tự
+- Password đăng ký: 6–12 ký tự, có chữ hoa, chữ thường, số, ký tự đặc biệt và không chứa khoảng trắng. DTO đổi/reset mật khẩu hiện chỉ yêu cầu tối thiểu 6 ký tự.
 - Password hash bằng bcrypt trước khi lưu
-- Tạo `verifyToken` (random UUID), hết hạn sau 24h
-- Gửi email xác nhận chứa link: `{{FRONTEND_URL}}/verify-email?token={{verifyToken}}`
-- Mặc định `emailVerified = false`
+- Tạo `emailVerificationToken` (random UUID), hết hạn sau 24h
+- Gửi email xác nhận chứa link: `{{FRONTEND_URL}}/verify-email?token={{emailVerificationToken}}`
+- Mặc định `isEmailVerified = false`
 
 **Error Cases:**
 
@@ -121,7 +119,8 @@ Các API danh sách hỗ trợ pagination:
 |--------|-----------|---------|
 | 400 | Email đã tồn tại | "Email đã tồn tại" |
 | 400 | Email sai format | "Email không đúng định dạng" |
-| 400 | Password < 6 chars | "Password tối thiểu 6 ký tự" |
+| 400 | Password không thỏa PASSWORD_RULE | Validation error |
+| 503 | SMTP gửi xác thực thất bại | Service cố gắng rollback user để có thể đăng ký lại |
 
 ---
 
@@ -142,10 +141,11 @@ Các API danh sách hỗ trợ pagination:
 ```
 
 **Hành vi hệ thống:**
-1. Tìm user theo `verifyToken`
-2. Kiểm tra `verifyTokenExpires > now`
-3. Set `emailVerified = true`
-4. Xóa `verifyToken` và `verifyTokenExpires`
+1. Tìm theo `emailVerificationToken` hoặc `lastEmailVerificationToken`.
+2. Token vừa xác thực trong cửa sổ 10 phút, user đã verified: trả success idempotent.
+3. Token hiện hành phải khớp và chưa hết hạn (24 giờ).
+4. Set `isEmailVerified = true`, lưu `lastEmailVerificationToken`, `lastEmailVerifiedAt`.
+5. Set `emailVerificationToken` và `emailVerificationExpiresAt` thành null, lưu user.
 
 **Error Cases:**
 
@@ -190,9 +190,9 @@ Các API danh sách hỗ trợ pagination:
 ```
 
 **Business Rules:**
-- Kiểm tra `emailVerified === true` trước khi cho login
+- Kiểm tra `isEmailVerified === true` trước khi cho login
 - JWT payload: `{ sub: userId, email }`
-- Token expiry: configurable (mặc định 7 ngày)
+- Token expiry: `JWT_EXPIRES_IN` (3600s trong env mẫu, fallback 7 ngày khi không cấu hình)
 
 **Error Cases:**
 
@@ -203,49 +203,9 @@ Các API danh sách hỗ trợ pagination:
 
 ---
 
-### 2.4 Đăng nhập Google (Firebase)
+### 2.4 Đăng nhập Google (Firebase) — chưa triển khai
 
-| | |
-|---|---|
-| **Endpoint** | `POST /auth/google` |
-| **Auth** | ❌ Public |
-| **SRS Ref** | Epic 1 — 1.4 |
-
-**Request Body:**
-```json
-{
-  "idToken": "string (Firebase ID token)"
-}
-```
-
-**Success Response (200):**
-```json
-{
-  "statusCode": 200,
-  "data": {
-    "accessToken": "jwt_token",
-    "user": {
-      "_id": "ObjectId",
-      "name": "string",
-      "email": "string",
-      "avatar": "string | null"
-    }
-  }
-}
-```
-
-**Hành vi hệ thống:**
-1. Verify `idToken` bằng Firebase Admin SDK
-2. Extract `email`, `name`, `picture` từ decoded token
-3. Tìm user theo `googleId` hoặc `email`
-4. Nếu chưa tồn tại → tạo mới với `emailVerified = true`
-5. Trả JWT access token
-
-**Error Cases:**
-
-| Status | Condition | Message |
-|--------|-----------|---------|
-| 401 | Token không hợp lệ | "Google token không hợp lệ" |
+`POST /auth/google` chỉ là TODO/comment trong AuthController; AuthService chưa triển khai Firebase ID token verification và account linking. Không phải endpoint hoạt động, không đưa vào danh sách API khả dụng. Các trường googleId hoặc biến FIREBASE_* không thay đổi trạng thái này.
 
 ---
 
@@ -269,6 +229,68 @@ Các API danh sách hỗ trợ pagination:
   }
 }
 ```
+
+**Lưu ý về tên trường:** Response runtime sử dụng `emailVerified`; AuthService ánh xạ giá trị từ trường DB `isEmailVerified`. Ví dụ Swagger hiện tại trong AuthController dùng `isEmailVerified`, chưa đồng bộ với response runtime.
+
+---
+
+### 2.6 Cập nhật profile
+
+| | |
+|---|---|
+| **Endpoint** | `PATCH /auth/me` |
+| **Auth** | ✅ Bearer Token |
+
+Request JSON: `name` (optional, string 1–100 ký tự), `avatar` (optional, URL hoặc null để xóa). Chỉ cập nhật trường được gửi; nếu không gửi trường nào, trả profile hiện tại. Service trim name khi lưu.
+
+**Response 200:** `statusCode`, `message` (Cập nhật profile thành công), `data` gồm `_id`, `name`, `email`, `avatar`, `emailVerified`. Trường response `emailVerified` ánh xạ từ DB `isEmailVerified`; ví dụ Swagger hiện tại trong AuthController dùng `isEmailVerified`, chưa đồng bộ với response runtime.
+
+**Errors:** 400 validation; 401 JWT không hợp lệ; 404 user không tồn tại.
+
+---
+
+### 2.7 Đổi mật khẩu
+
+| | |
+|---|---|
+| **Endpoint** | `POST /auth/change-password` |
+| **Auth** | ✅ Bearer Token |
+
+Request JSON: `currentPassword` (string), `newPassword` (string, tối thiểu 6 ký tự). Service kiểm tra bcrypt với mật khẩu hiện tại; từ chối mật khẩu mới trùng mật khẩu cũ hoặc tài khoản không có passwordHash; hash bcrypt trước khi lưu.
+
+**Response 200:** `statusCode: 200`, `message: Đổi mật khẩu thành công`.
+
+**Errors:** 400 validation/mật khẩu trùng/không hỗ trợ mật khẩu local; 401 sai mật khẩu hiện tại hoặc JWT; 404 user không tồn tại. Không giả định JWT cũ bị thu hồi: service không thực hiện thu hồi token.
+
+---
+
+### 2.8 Quên mật khẩu
+
+| | |
+|---|---|
+| **Endpoint** | `POST /auth/forgot-password` |
+| **Auth** | ❌ Public |
+
+Request JSON: `email` (email hợp lệ). Chuẩn hóa email; chỉ tài khoản đã xác thực và có passwordHash nhận email. Với tài khoản không tồn tại, chưa xác thực hoặc không có mật khẩu local, trả cùng thông báo 200. Token UUID có hiệu lực 1 giờ, link frontend `/reset-password?token=<token>`. Nếu SMTP lỗi, service xóa token vừa lưu và trả 400 (ngoại lệ đối với response chung).
+
+**Response 200:** `statusCode: 200`, `message: Nếu email tồn tại trong hệ thống, chúng tôi đã gửi hướng dẫn đặt lại mật khẩu`.
+
+**Errors:** 400 email sai định dạng hoặc gửi mail thất bại.
+
+---
+
+### 2.9 Đặt lại mật khẩu
+
+| | |
+|---|---|
+| **Endpoint** | `POST /auth/reset-password` |
+| **Auth** | ❌ Public |
+
+Request JSON: `token` (string), `newPassword` (string, tối thiểu 6 ký tự). Tìm theo `passwordResetToken`, kiểm tra `passwordResetExpiresAt`; token hết hạn bị xóa. Khi thành công hash bcrypt mật khẩu mới, xóa token và thời hạn; token không dùng lại được trong luồng tuần tự.
+
+**Response 200:** `statusCode: 200`, `message: Đặt lại mật khẩu thành công, vui lòng đăng nhập lại`.
+
+**Errors:** 400 validation, token sai/đã dùng/hết hạn. Không tuyên bố cơ chế thu hồi JWT hay bảo đảm chống request đồng thời khi chưa có kiểm thử.
 
 ---
 
@@ -337,8 +359,8 @@ Các API danh sách hỗ trợ pagination:
 5. Nếu `statuses` có truyền, backend dùng đúng workflow client gửi, tự gán `order` theo thứ tự mảng và ép item đầu tiên là `isDefault = true`.
 6. Tạo `labels` nếu có.
 7. Tạo pending invites từ `inviteEmails` nếu có.
-8. Toàn bộ thay đổi DB nằm trong 1 transaction. Nếu bất kỳ bước nào lỗi thì rollback toàn bộ.
-9. Email lời mời được gửi sau khi commit transaction. Nếu SMTP lỗi, DB không rollback; response phản ánh lỗi qua `inviteSummary.failedEmails`.
+8. Khi MongoDB hỗ trợ transaction (replica set hoặc mongos), các thay đổi DB được thực hiện trong một transaction; lỗi trong transaction sẽ rollback các thao tác DB.
+9. Nếu MongoDB không hỗ trợ transaction (ví dụ standalone), service fallback sang non-transaction mode nên không có bảo đảm rollback nguyên tử. Email lời mời được gửi sau khi thao tác DB hoàn tất; nếu SMTP lỗi, service xóa invite record tương ứng và response phản ánh lỗi qua `inviteSummary.failedEmails`.
 
 **Business Rules:**
 - `name` là duy nhất toàn hệ thống, case-insensitive.
@@ -618,7 +640,7 @@ Các API danh sách hỗ trợ pagination:
 2. Item có `_id` thì update, item không có `_id` thì create, item cũ bị thiếu khỏi payload thì delete.
 3. Nếu xóa member, backend xóa `group_members` và unassign toàn bộ tasks đang giao cho user đó trong group.
 4. `removeMemberUserIds` không được chứa owner.
-5. Toàn bộ thay đổi DB được bọc trong 1 transaction. Email mời tiếp tục được gửi sau commit và trả `inviteSummary`.
+5. DB changes dùng transaction khi MongoDB hỗ trợ (replica set/mongos); nếu không hỗ trợ, service fallback non-transaction mode nên không có bảo đảm atomic rollback. Email mời được gửi sau thao tác DB; invite record của email gửi thất bại được xóa và phản ánh trong `inviteSummary`.
 6. `inviteEmails` trong aggregate update cho phép resend lời mời đang pending; mỗi lần gửi lại tạo token mới.
 
 **Error Cases:**
@@ -776,9 +798,10 @@ Các API danh sách hỗ trợ pagination:
 ```
 
 **Hành vi hệ thống:**
-1. Chỉ owner mới có quyền xóa nhóm
-2. Xóa cascade toàn bộ dữ liệu liên quan của group: `tasks`, `task_labels`, `statuses`, `labels`, `group_members`, `group_invites`
-3. Xóa record `groups`
+1. Chỉ owner (`group.ownerId`) mới có quyền xóa nhóm (`GroupOwnerGuard`).
+2. DB cascade xóa các dữ liệu thuộc group: `task_labels` liên quan đến labels của group, `tasks`, `task_comments`, `task_attachments`, `statuses`, `labels`, `group_members`, `group_invites`, sau đó xóa record `groups`.
+3. DB operations dùng transaction khi MongoDB hỗ trợ; trên standalone/non-replica-set service fallback non-transaction mode, không bảo đảm atomic rollback.
+4. Sau khi DB operations hoàn tất, Storage Service xóa thư mục file của group. Storage cleanup nằm ngoài transaction MongoDB; nếu thao tác storage thất bại, dữ liệu DB đã có thể bị xóa dù API trả lỗi.
 
 **Error Cases:**
 
@@ -786,6 +809,7 @@ Các API danh sách hỗ trợ pagination:
 |--------|-----------|---------|
 | 403 | Không phải owner | "Bạn không có quyền thực hiện hành động này" |
 | 404 | Group không tồn tại | "Nhóm không tồn tại" |
+| 500 | DB cascade hoặc storage cleanup thất bại | Lỗi máy chủ; storage cleanup nằm ngoài DB transaction |
 
 ---
 
@@ -1146,8 +1170,10 @@ Các API danh sách hỗ trợ pagination:
 ```
 
 **Business Rules:**
-- Chỉ **owner** hoặc **admin** của group được xóa.
-- Xóa luôn các records liên quan trong `task_labels`.
+- Chỉ **owner** hoặc **admin** của group được xóa; `Task Creator` không có quyền xóa chỉ vì là người tạo.
+- Backend xóa các records liên quan trong `task_labels`, `task_comments`, `task_attachments` và record `tasks`.
+- DB deletes dùng transaction khi MongoDB hỗ trợ; nếu MongoDB không hỗ trợ transaction, service fallback non-transaction mode và không có bảo đảm atomic rollback.
+- Sau DB deletes, Storage Service xóa thư mục file của task. Storage cleanup nằm ngoài transaction; nếu xóa file thất bại, DB records có thể đã bị xóa nhưng API trả lỗi.
 
 **Error Cases:**
 
@@ -1155,6 +1181,7 @@ Các API danh sách hỗ trợ pagination:
 |--------|-----------|---------|
 | 403 | Không đủ quyền | "Bạn không có quyền xóa task này" |
 | 404 | Task không tồn tại | "Task không tồn tại" |
+| 500 | DB cascade hoặc storage cleanup thất bại | "Xóa task thất bại, vui lòng thử lại" |
 
 ---
 
@@ -1290,8 +1317,8 @@ Các API danh sách hỗ trợ pagination:
 - Field upload: `files`
 
 **Business Rules:**
-- Tối đa `10` tệp active trên mỗi task
-- Tối đa `20MB` mỗi tệp
+- Tối đa `10` tệp trên mỗi task (tính cả metadata attachment hiện có)
+- Tối đa `2.5 MiB (2,621,440 bytes)` mỗi tệp
 - Chặn file rỗng
 - Tên tệp tối đa `255` ký tự sau normalize
 - Chỉ chấp nhận:
@@ -1304,17 +1331,31 @@ Các API danh sách hỗ trợ pagination:
 
 ### 4.11 Tải xuống / xóa tệp đính kèm
 
+#### 4.11.1 Tải xuống
+
 | | |
 |---|---|
-| **Download** | `GET /groups/:groupId/tasks/:taskId/attachments/:attachmentId` |
-| **Delete** | `DELETE /groups/:groupId/tasks/:taskId/attachments/:attachmentId` |
+| **Endpoint** | `GET /groups/:groupId/tasks/:taskId/attachments/:attachmentId` |
 | **Auth** | ✅ Bearer Token + Member |
 
-**Business Rules:**
-- Uploader được xóa tệp của mình
-- `owner/admin` được xóa tệp của bất kỳ member nào
-- Ứng dụng hiện ưu tiên truy cập tệp qua endpoint có auth
-- Khi triển khai production với Vercel Blob public, object vẫn có public URL nếu pathname bị lộ
+Ba path params xác định nhóm, task và attachment. Service kiểm tra attachment thuộc đúng task và group. Không có request body.
+
+- 200: dữ liệu nhị phân; `Content-Type` theo MIME đã lưu, `Content-Disposition: attachment` với tên file được encode, `Content-Length` theo kích thước lưu.
+- 302: redirect tới public URL nếu storage driver cung cấp URL (ví dụ Vercel Blob public). URL công khai có thể truy cập ngoài API nếu bị lộ; không coi đây là private storage.
+- 401/403: thiếu JWT hoặc không đủ quyền nhóm; 404: task/attachment không tồn tại hoặc attachmentId không hợp lệ. Lỗi storage được xử lý theo driver, không cam kết JSON success cho binary download.
+
+#### 4.11.2 Xóa attachment
+
+| | |
+|---|---|
+| **Endpoint** | `DELETE /groups/:groupId/tasks/:taskId/attachments/:attachmentId` |
+| **Auth** | ✅ Bearer Token + Member |
+
+Không có request body. Uploader có thể xóa tệp của mình; owner/admin có thể xóa tệp của member khác. Service xóa bản ghi rồi gọi storage driver xóa file (không phải transaction giữa MongoDB và storage).
+
+**Response 200:** `statusCode: 200`, `message: Xóa tệp đính kèm thành công`.
+
+**Errors:** 401 JWT không hợp lệ; 403 không đủ quyền; 404 task/attachment không tồn tại hoặc attachmentId không hợp lệ; 500 nếu storage driver không xóa được file sau khi metadata đã bị xóa.
 
 ---
 
@@ -1489,13 +1530,13 @@ Các API danh sách hỗ trợ pagination:
 
 ## 6. Epic 5 — Email Notifications
 
-> **Lưu ý:** Ở local/dev, cron có thể chạy bằng NestJS `@Cron` nếu `ENABLE_INTERNAL_CRON=true`. Ở production trên Vercel, ưu tiên dùng `Vercel Cron` gọi vào internal endpoint bảo vệ bằng `CRON_SECRET` nếu project không ở Hobby; `GitHub Actions schedule` chỉ là fallback cho Hobby.
+> **Lưu ý triển khai:** NestJS `@Cron('*/15 * * * *')` được bật mặc định và chỉ bị tắt khi `ENABLE_INTERNAL_CRON=false`. External scheduler có thể gọi internal runner bằng `CRON_SECRET`, nhưng repository hiện không chứa cấu hình Vercel Cron hoặc GitHub Actions `schedule`; lịch chạy production phải được cấu hình riêng ở môi trường triển khai.
 
 ### 6.1 Nhắc trước deadline (Cron Job)
 
 | | |
 |---|---|
-| **Trigger** | `Vercel Cron` `*/15 * * * *` gọi internal endpoint khi project hỗ trợ; `GitHub Actions schedule` là fallback cho Hobby; local có thể dùng `@Cron('*/15 * * * *')` |
+| **Trigger** | NestJS `@Cron('*/15 * * * *')`, trừ khi `ENABLE_INTERNAL_CRON=false`; external scheduler chỉ chạy nếu được cấu hình riêng để gọi internal runner bằng `CRON_SECRET` |
 | **SRS Ref** | Epic 5 — 5.1 |
 
 **Logic:**
@@ -1503,13 +1544,15 @@ Các API danh sách hỗ trợ pagination:
 Tìm tất cả tasks thỏa:
   - deadline <= now + 60 phút
   - deadline > now
-  - reminderSentAt = null
+  - reminderSentAt = null hoặc < now - 60 phút
   - status.isCompleted = false
 
 Với mỗi task:
   1. Gửi email đến assignee (hoặc creator nếu không có assignee)
-  2. Set reminderSentAt = now
+  2. Chỉ khi gửi thành công mới set reminderSentAt = now
 ```
+
+Nếu SMTP gửi thất bại, service không set flag nên cron lần sau có thể thử lại. Code không có distributed lock; multi-instance đồng thời có rủi ro gửi trùng trong race nhỏ.
 
 **Email Template:**
 - Subject: `[Nhắc hạn] Task "{title}" sắp đến hạn`
@@ -1521,24 +1564,38 @@ Với mỗi task:
 
 | | |
 |---|---|
-| **Trigger** | Scheduler ngoài hệ thống / GitHub Actions `*/15 * * * *` gọi internal endpoint; local có thể dùng `@Cron('*/15 * * * *')` |
+| **Trigger** | NestJS `@Cron('*/15 * * * *')`, trừ khi `ENABLE_INTERNAL_CRON=false`; external scheduler chỉ chạy nếu được cấu hình riêng để gọi internal runner bằng `CRON_SECRET` |
 | **SRS Ref** | Epic 5 — 5.2 |
 
 **Logic:**
 ```
 Tìm tất cả tasks thỏa:
-  - deadline < now
+  - deadline != null và deadline < now
   - status.isCompleted = false
   - overdueSentAt = null
 
 Với mỗi task:
   1. Gửi email đến assignee (hoặc creator)
-  2. Set overdueSentAt = now
+  2. Chỉ khi gửi thành công mới set overdueSentAt = now
 ```
+
+Nếu SMTP gửi thất bại, service không set flag nên cron lần sau có thể thử lại. Code không có distributed lock; multi-instance đồng thời có rủi ro gửi trùng trong race nhỏ.
 
 **Email Template:**
 - Subject: `[Trễ hạn] Task "{title}" đã quá hạn`
 - Body: Tên task, deadline (đã qua), link đến task
+
+---
+
+### 6.3 Internal notification runner
+
+| | |
+|---|---|
+| **Endpoint** | `GET /internal/task-notifications/run` |
+| **Endpoint** | `POST /internal/task-notifications/run` |
+| **Auth** | `Authorization: Bearer <CRON_SECRET>` (không phải JWT user) |
+
+Hai method gọi cùng logic reminder rồi overdue theo thứ tự, không cần body. Controller bị loại khỏi Swagger (`ApiExcludeController`). Response 200 có `statusCode`, `message: Task notification jobs executed` và `data.executedAt` (ISO timestamp). 401 nếu thiếu/sai secret; 500 nếu chưa cấu hình `CRON_SECRET`. Endpoint này gọi trực tiếp service methods nên vẫn có thể được external scheduler sử dụng khi `ENABLE_INTERNAL_CRON=false`. Repository chưa cấu hình lịch external scheduler. Code không có distributed lock; tránh chạy nhiều scheduler hoặc nhiều backend instances đồng thời nếu không có cơ chế điều phối để giảm rủi ro gửi email trùng. Không công khai giá trị secret.
 
 ---
 
@@ -1576,7 +1633,7 @@ Với mỗi task:
 | | |
 |---|---|
 | **Endpoint** | `POST /groups/:groupId/statuses` |
-| **Auth** | ✅ Bearer Token + Owner |
+| **Auth** | ✅ Bearer Token + Owner/Admin |
 
 **Request Body:**
 ```json
@@ -1591,7 +1648,7 @@ Với mỗi task:
 **Business Rules:**
 - `slug` tự động generate từ `name` (lowercase, replace spaces with `-`)
 - Unique constraint: `groupId + slug`
-- Chỉ owner được tạo
+- Chỉ Owner/Admin được tạo
 
 ---
 
@@ -1600,7 +1657,7 @@ Với mỗi task:
 | | |
 |---|---|
 | **Endpoint** | `PATCH /groups/:groupId/statuses/:statusId` |
-| **Auth** | ✅ Bearer Token + Owner |
+| **Auth** | ✅ Bearer Token + Owner/Admin |
 
 **Request Body:**
 ```json
@@ -1619,7 +1676,7 @@ Với mỗi task:
 | | |
 |---|---|
 | **Endpoint** | `DELETE /groups/:groupId/statuses/:statusId` |
-| **Auth** | ✅ Bearer Token + Owner |
+| **Auth** | ✅ Bearer Token + Owner/Admin |
 
 **Business Rules:**
 - Không thể xóa status có `isDefault = true`
@@ -1680,7 +1737,7 @@ Với mỗi task:
 | | |
 |---|---|
 | **Endpoint** | `PATCH /groups/:groupId/labels/:labelId` |
-| **Auth** | ✅ Bearer Token + Owner |
+| **Auth** | ✅ Bearer Token + Owner/Admin |
 
 ---
 
@@ -1689,7 +1746,7 @@ Với mỗi task:
 | | |
 |---|---|
 | **Endpoint** | `DELETE /groups/:groupId/labels/:labelId` |
-| **Auth** | ✅ Bearer Token + Owner |
+| **Auth** | ✅ Bearer Token + Owner/Admin |
 
 **Hành vi:** Xóa label + tất cả records liên quan trong `task_labels`.
 
@@ -1714,8 +1771,8 @@ Với mỗi task:
 | Field | Rule |
 |-------|------|
 | `email` | Valid email format, unique |
-| `password` | Min 6 characters |
-| `name` (user/group) | Required, non-empty; group name unique case-insensitive |
+| `password` | Register: 6–12 ký tự, hoa/thường/số/ký tự đặc biệt, không khoảng trắng; change/reset newPassword: min 6 |
+| `name` (user/group) | Register: string (service trims); profile update: optional string 1–100; group name unique case-insensitive |
 | `title` (task) | Required, `trim()`, non-empty, max 200 chars |
 | `description` (task) | Sanitized HTML, max 5000 plain-text chars |
 | `deadline` | Valid ISO 8601 datetime, must be in the future when field is submitted |
@@ -1726,7 +1783,7 @@ Với mỗi task:
 | `statusId` | Must belong to the same group |
 | `labelIds` (task) | Optional, max 20, deduped, must belong to the same group |
 | `comment.content` | Required, trim, text-only, max 2000 chars |
-| `attachments` | Max 10 files/task, max 20MB/file, whitelist by extension + mime type |
+| `attachments` | Max 10 files/task, max 2.5 MiB (2,621,440 bytes)/file, whitelist by extension + mime type |
 
 ---
 
@@ -1734,18 +1791,24 @@ Với mỗi task:
 
 ### Collections & Indexes
 
+Các index dưới đây là khai báo trong Mongoose schema, không phải kết quả truy vấn DB production. Mỗi collection có `_id` mặc định; các cột ref là ObjectId tham chiếu logic, không phải foreign-key constraint SQL. Ký hiệu `+` tăng dần, `-` giảm dần.
+
 | Collection | Indexes |
-|------------|---------|
-| `users` | `email` (unique), `googleId` (unique, sparse), `verifyToken` |
-| `groups` | `ownerId`, `nameNormalized` (unique, partial) |
-| `group_members` | `{ groupId, userId }` (unique compound), `userId` |
-| `group_invites` | `inviteToken` (unique), `{ groupId, email }`, `expiresAt` (TTL) |
-| `statuses` | `{ groupId, slug }` (unique compound), `{ groupId, order }` |
-| `tasks` | `{ groupId, statusId }`, `assigneeId`, `creatorId`, `deadline` |
-| `task_comments` | `{ taskId, createdAt }`, `authorId`, `groupId` |
-| `task_attachments` | `{ taskId, createdAt }`, `uploadedBy`, `groupId` |
-| `labels` | `{ groupId, name }` (unique compound) |
-| `task_labels` | `{ taskId, labelId }` (unique compound), `taskId`, `labelId` |
+|---|---|
+| `users` | `email` unique; `googleId` unique partial (chỉ string) |
+| `groups` | `ownerId`; `nameNormalized` unique partial (chỉ string) |
+| `group_members` | `groupId`, `userId`; `(groupId, userId)` unique |
+| `group_invites` | `inviteToken` unique; `(groupId, email)`; `expiresAt` TTL 0 giây; `groupId` |
+| `statuses` | `groupId`; `(groupId, slug)` unique; `(groupId, order)` |
+| `labels` | `groupId`; `(groupId, name)` unique (binary mặc định) |
+| `tasks` | `groupId`, `assigneeId`, `creatorId`, `deadline`; `(groupId, statusId)`, `(groupId, assigneeId)`, `(assigneeId+, deadline+, updatedAt-)`, `(deadline, reminderSentAt)`, `(deadline, overdueSentAt)` |
+| `task_comments` | `taskId`, `groupId`, `authorId`; `(taskId+, createdAt+)` |
+| `task_attachments` | `taskId`, `groupId`, `uploadedBy`; `(taskId+, createdAt-)` |
+| `task_labels` | `taskId`, `labelId`; `(taskId, labelId)` unique |
+
+`users`: name, email, passwordHash (nullable), googleId (optional), avatar (nullable), isEmailVerified, emailVerificationToken/ExpiresAt, lastEmailVerificationToken/lastEmailVerifiedAt, passwordResetToken/ExpiresAt, createdAt, updatedAt. Các token và passwordHash là trường nội bộ, không đưa vào response profile. `task_labels` không bật timestamps; 9 collection còn lại có createdAt và updatedAt.
+
+Xem [Database Diagram](./database-diagram.drawio.xml) để đối chiếu các quan hệ.
 
 ### Relationships Diagram
 
@@ -1769,74 +1832,71 @@ users ─┬──< group_members >──┬─ groups
 
 | # | Method | Endpoint | Auth | SRS |
 |---|--------|----------|------|-----|
-| 1 | POST | `/auth/register` | ❌ | 1.1 |
-| 2 | GET | `/auth/verify-email` | ❌ | 1.2 |
-| 3 | POST | `/auth/login` | ❌ | 1.3 |
-| 4 | POST | `/auth/google` | ❌ | 1.4 |
+| 1 | GET | `/` | ❌ | — |
+| 2 | POST | `/auth/register` | ❌ | 1.1 |
+| 3 | GET | `/auth/verify-email` | ❌ | 1.2 |
+| 4 | POST | `/auth/login` | ❌ | 1.3 |
 | 5 | GET | `/auth/me` | ✅ | — |
-| 6 | POST | `/groups` | ✅ | 2.1 |
-| 7 | GET | `/groups` | ✅ | 2.2 |
-| 8 | GET | `/groups/:groupId` | ✅ Member | — |
-| 9 | PATCH | `/groups/:groupId` | ✅ Owner/Admin | 2.2A |
-| 10 | DELETE | `/groups/:groupId` | ✅ Owner | — |
-| 11 | GET | `/groups/status-presets` | ✅ | — |
-| 12 | GET | `/groups/label-presets` | ✅ | — |
-| 13 | GET | `/groups/member-candidates` | ✅ | — |
-| 14 | POST | `/groups/:groupId/invites` | ✅ Owner/Admin | 2.3 |
-| 15 | POST | `/groups/invites/accept` | ✅ | 2.4 |
-| 16 | PATCH | `/groups/:groupId/members/:userId/role` | ✅ Owner/Admin | — |
-| 17 | DELETE | `/groups/:groupId/invites/:inviteId` | ✅ Owner/Admin | — |
-| 18 | DELETE | `/groups/:groupId/members/:userId` | ✅ Owner/Admin | — |
-| 19 | POST | `/groups/:groupId/tasks` | ✅ Member | 3.1 |
-| 20 | GET | `/groups/:groupId/tasks` | ✅ Member | 3.4 |
-| 21 | GET | `/groups/:groupId/tasks/list` | ✅ Member | 3.4A |
-| 22 | GET | `/tasks/my` | ✅ Bearer Token | — |
-| 23 | GET | `/groups/:groupId/tasks/:taskId` | ✅ Member | — |
-| 24 | PATCH | `/groups/:groupId/tasks/:taskId` | ✅ Member | 3.2 |
-| 25 | DELETE | `/groups/:groupId/tasks/:taskId` | ✅ Owner/Admin | 3.3 |
-| 26 | GET | `/groups/:groupId/tasks/:taskId/comments` | ✅ Member | — |
-| 27 | POST | `/groups/:groupId/tasks/:taskId/comments` | ✅ Member | — |
-| 28 | PATCH | `/groups/:groupId/tasks/:taskId/comments/:commentId` | ✅ Member | — |
-| 29 | DELETE | `/groups/:groupId/tasks/:taskId/comments/:commentId` | ✅ Member | — |
-| 30 | POST | `/groups/:groupId/tasks/:taskId/attachments` | ✅ Member | — |
-| 31 | GET | `/groups/:groupId/tasks/:taskId/attachments/:attachmentId` | ✅ Member | — |
-| 32 | DELETE | `/groups/:groupId/tasks/:taskId/attachments/:attachmentId` | ✅ Member | — |
-| 33 | GET | `/dashboard/me` | ✅ Bearer Token | 5.0 |
-| 34 | GET | `/groups/:groupId/dashboard` | ✅ Member | 4.1 |
-| 35 | GET | `/groups/:groupId/statuses` | ✅ Member | — |
-| 36 | POST | `/groups/:groupId/statuses` | ✅ Owner/Admin | — |
-| 37 | PATCH | `/groups/:groupId/statuses/:statusId` | ✅ Owner/Admin | — |
-| 38 | DELETE | `/groups/:groupId/statuses/:statusId` | ✅ Owner/Admin | — |
-| 39 | GET | `/groups/:groupId/labels` | ✅ Member | — |
-| 40 | POST | `/groups/:groupId/labels` | ✅ Member | — |
-| 41 | PATCH | `/groups/:groupId/labels/:labelId` | ✅ Owner | — |
-| 42 | DELETE | `/groups/:groupId/labels/:labelId` | ✅ Owner | — |
+| 6 | PATCH | `/auth/me` | ✅ Bearer Token | — |
+| 7 | POST | `/auth/change-password` | ✅ Bearer Token | — |
+| 8 | POST | `/auth/forgot-password` | ❌ | — |
+| 9 | POST | `/auth/reset-password` | ❌ | — |
+| 10 | POST | `/groups` | ✅ | 2.1 |
+| 11 | GET | `/groups` | ✅ | 2.2 |
+| 12 | GET | `/groups/:groupId` | ✅ Member | — |
+| 13 | PATCH | `/groups/:groupId` | ✅ Owner/Admin | 2.2A |
+| 14 | DELETE | `/groups/:groupId` | ✅ Owner | — |
+| 15 | GET | `/groups/status-presets` | ✅ | — |
+| 16 | GET | `/groups/label-presets` | ✅ | — |
+| 17 | GET | `/groups/member-candidates` | ✅ | — |
+| 18 | POST | `/groups/:groupId/invites` | ✅ Owner/Admin | 2.3 |
+| 19 | POST | `/groups/invites/accept` | ✅ | 2.4 |
+| 20 | PATCH | `/groups/:groupId/members/:userId/role` | ✅ Owner/Admin | — |
+| 21 | DELETE | `/groups/:groupId/invites/:inviteId` | ✅ Owner/Admin | — |
+| 22 | DELETE | `/groups/:groupId/members/:userId` | ✅ Owner/Admin | — |
+| 23 | POST | `/groups/:groupId/tasks` | ✅ Member | 3.1 |
+| 24 | GET | `/groups/:groupId/tasks` | ✅ Member | 3.4 |
+| 25 | GET | `/groups/:groupId/tasks/list` | ✅ Member | 3.4A |
+| 26 | GET | `/tasks/my` | ✅ Bearer Token | — |
+| 27 | GET | `/groups/:groupId/tasks/:taskId` | ✅ Member | — |
+| 28 | PATCH | `/groups/:groupId/tasks/:taskId` | ✅ Member | 3.2 |
+| 29 | DELETE | `/groups/:groupId/tasks/:taskId` | ✅ Owner/Admin | 3.3 |
+| 30 | GET | `/groups/:groupId/tasks/:taskId/comments` | ✅ Member | — |
+| 31 | POST | `/groups/:groupId/tasks/:taskId/comments` | ✅ Member | — |
+| 32 | PATCH | `/groups/:groupId/tasks/:taskId/comments/:commentId` | ✅ Member | — |
+| 33 | DELETE | `/groups/:groupId/tasks/:taskId/comments/:commentId` | ✅ Member | — |
+| 34 | POST | `/groups/:groupId/tasks/:taskId/attachments` | ✅ Member | — |
+| 35 | GET | `/groups/:groupId/tasks/:taskId/attachments/:attachmentId` | ✅ Member | — |
+| 36 | DELETE | `/groups/:groupId/tasks/:taskId/attachments/:attachmentId` | ✅ Member | — |
+| 37 | GET | `/dashboard/me` | ✅ Bearer Token | 5.0 |
+| 38 | GET | `/groups/:groupId/dashboard` | ✅ Member | 4.1 |
+| 39 | GET | `/groups/:groupId/statuses` | ✅ Member | — |
+| 40 | POST | `/groups/:groupId/statuses` | ✅ Owner/Admin | — |
+| 41 | PATCH | `/groups/:groupId/statuses/:statusId` | ✅ Owner/Admin | — |
+| 42 | DELETE | `/groups/:groupId/statuses/:statusId` | ✅ Owner/Admin | — |
+| 43 | GET | `/groups/:groupId/labels` | ✅ Member | — |
+| 44 | POST | `/groups/:groupId/labels` | ✅ Member | — |
+| 45 | PATCH | `/groups/:groupId/labels/:labelId` | ✅ Owner/Admin | — |
+| 46 | DELETE | `/groups/:groupId/labels/:labelId` | ✅ Owner/Admin | — |
+| 47 | GET | `/internal/task-notifications/run` | CRON_SECRET | — |
+| 48 | POST | `/internal/task-notifications/run` | CRON_SECRET | — |
 
 ### B. Environment Variables
 
-```env
-# Server
-PORT=3000
-NODE_ENV=production
+Local: `apps/backend/.env.example`, `apps/frontend/.env.example`. Production Docker: `.env.production.example`. Chỉ sử dụng giá trị mẫu hoặc biến môi trường an toàn; không sao chép secret thật vào tài liệu.
 
-# MongoDB
-MONGODB_URI=mongodb://localhost:27017/tasks-management?replicaSet=rs0
+#### `apps/backend/.env.example`
 
-# JWT
-JWT_SECRET=your-secret-key
-JWT_EXPIRES_IN=7d
+`NODE_ENV`, `PORT`, `APP_BASE_URL`, `FRONTEND_URL`, `FRONTEND_URLS`, `ALLOW_VERCEL_PREVIEW_ORIGINS`, `SWAGGER_ENABLED`, `ENABLE_INTERNAL_CRON`, `MONGODB_URI`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `CRON_SECRET`, `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `FILE_STORAGE_DRIVER`, `BLOB_ACCESS`, `BLOB_READ_WRITE_TOKEN`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL`.
 
-# Firebase (Google Login)
-FIREBASE_PROJECT_ID=your-project-id
-FIREBASE_PRIVATE_KEY=your-private-key
-FIREBASE_CLIENT_EMAIL=your-client-email
+#### `apps/frontend/.env.example`
 
-# Email (SMTP)
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your-email@gmail.com
-SMTP_PASS=your-app-password
+`VITE_API_BASE_URL`, `VITE_APP_NAME`.
 
-# Frontend
-FRONTEND_URL=http://localhost:5173
-```
+#### `.env.production.example`
+
+`BE_PORT`, `FE_PORT`, `NODE_ENV`, `APP_BASE_URL`, `FRONTEND_URL`, `FRONTEND_URLS`, `ALLOW_VERCEL_PREVIEW_ORIGINS`, `SWAGGER_ENABLED`, `ENABLE_INTERNAL_CRON`, `CRON_SECRET`, `MONGODB_ROOT_USERNAME`, `MONGODB_ROOT_PASSWORD`, `MONGODB_KEYFILE_CONTENT`, `MONGODB_URI`, `MONGODB_SERVER_SELECTION_TIMEOUT_MS`, `MONGODB_CONNECT_TIMEOUT_MS`, `MONGODB_SOCKET_TIMEOUT_MS`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `FILE_STORAGE_DRIVER`, `BLOB_ACCESS`, `BLOB_READ_WRITE_TOKEN`, `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM_NAME`, `SMTP_FROM_EMAIL`, `VITE_API_BASE_URL`, `VITE_APP_NAME`.
+
+Local: backend 6868, frontend 5173, MongoDB host 27018 (replicaSet rs0), Mailpit SMTP 1025 / UI 8025 theo README. Cấu hình SMTP trong backend env mẫu có thể trỏ Gmail, cần chỉnh cho Mailpit local theo README. `APP_BASE_URL=http://localhost:6868`, `VITE_API_BASE_URL=http://localhost:6868/api`. `JWT_EXPIRES_IN=3600s` trong env mẫu; fallback code 7d nếu không cấu hình. `FRONTEND_URLS` là danh sách origin phân tách bằng dấu phẩy; khi test Swagger local có thể thêm origin backend `http://localhost:6868`, không mở wildcard.
+
+Production: dùng URI MongoDB theo network Docker (mongo:27017), URL public phù hợp deployment, `VITE_API_BASE_URL=/api` theo mẫu production; Swagger mặc định tắt trong mẫu. Cấu hình `ENABLE_INTERNAL_CRON` theo scheduler được chọn. `FIREBASE_*` là cấu hình dự kiến, không chứng minh Google Login hoạt động. `JWT_SECRET`, `CRON_SECRET`, thông tin SMTP, MongoDB credentials/keyfile và Blob token phải quản lý như secret. Không commit `.env`, private key hoặc chứng chỉ bí mật.

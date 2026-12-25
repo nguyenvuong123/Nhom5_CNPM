@@ -1,0 +1,11 @@
+{
+  // Cloudflare Worker phục vụ frontend tĩnh (apps/frontend/dist).
+  // Build chạy trên Workers Builds: pnpm --filter frontend build
+  "name": "nhom5-cnpm",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./apps/frontend/dist",
+    "not_found_handling": "single-page-application"
+  }
+}

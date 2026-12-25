@@ -26,6 +26,18 @@ services:
     depends_on:
       - mongo
 
+  mailpit:
+    image: axllent/mailpit:v1.21
+    container_name: tmp_mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    environment:
+      MP_SMTP_TLS_CERT: /certs/cert.pem
+      MP_SMTP_TLS_KEY: /certs/key.pem
+    volumes:
+      - ./docker/mailpit:/certs:ro
   mongo-init-replica:
     image: mongo:7
     restart: "no"

@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
 import {
+  ApiOutlined,
+  SafetyCertificateOutlined,
   DashboardOutlined,
   ProfileOutlined,
   TeamOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons';
 import { Link, useLocation } from 'react-router-dom';
+import { useAuth } from '@/app/providers';
 import { ROUTES } from '@/lib/constants/routes';
 import { AppUserMenu } from './AppUserMenu';
 import AppLogo from '@/components/common/AppLogo';
@@ -22,6 +25,8 @@ interface AppNavItem {
   label: string;
   to: string;
   isActive: (pathname: string) => boolean;
+  /** Chỉ hiện với admin hệ thống */
+  adminOnly?: boolean;
 }
 
 const NAV_ITEMS: AppNavItem[] = [
@@ -54,10 +59,28 @@ const NAV_ITEMS: AppNavItem[] = [
     to: ROUTES.MY_TASKS,
     isActive: (pathname) => pathname === ROUTES.MY_TASKS,
   },
+  {
+    key: 'aws-quick',
+    icon: <ApiOutlined />,
+    label: 'AWS Quick',
+    to: ROUTES.AWS_QUICK_SETUP,
+    isActive: (pathname) => pathname === ROUTES.AWS_QUICK_SETUP,
+  },
+  {
+    key: 'admin',
+    icon: <SafetyCertificateOutlined />,
+    label: 'Quản trị',
+    to: ROUTES.ADMIN,
+    isActive: (pathname) => pathname.startsWith(ROUTES.ADMIN),
+    adminOnly: true,
+  },
 ];
 
 export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
   const location = useLocation();
+  const { user } = useAuth();
+  const isSystemAdmin = user?.role === 'admin';
+  const navItems = NAV_ITEMS.filter((item) => !item.adminOnly || isSystemAdmin);
 
   return (
     <aside
@@ -74,7 +97,7 @@ export function AppSidebar({ className, onNavigate }: AppSidebarProps) {
 
       <nav className="flex-1 px-4 py-6">
         <div className="space-y-1.5">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const active = item.isActive(location.pathname);
 
             return (

@@ -27,12 +27,16 @@ export type {
 
 // ──── User ────
 
+/** Vai trò hệ thống: admin vào được trang quản trị và mọi nhóm với quyền owner */
+export type SystemRole = 'user' | 'admin';
+
 /** User cơ bản trả về từ login / me */
 export interface UserProfile {
   _id: string;
   name: string;
   email: string;
   avatar: string | null;
+  role?: SystemRole;
 }
 
 /** User đầy đủ từ GET /auth/me */

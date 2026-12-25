@@ -21,7 +21,7 @@ import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
-import { User, UserDocument } from './schemas/user.schema';
+import { SystemRole, User, UserDocument } from './schemas/user.schema';
 import { LoginResult, RegisterResult, UserProfileResult } from './auth.types';
 
 export type { LoginResult, RegisterResult, UserProfileResult };
@@ -232,6 +232,13 @@ export class AuthService {
       );
     }
 
+    // Tài khoản bị admin khoá
+    if (user.isLocked) {
+      throw new ForbiddenException(
+        'Tài khoản đã bị khoá, vui lòng liên hệ quản trị viên',
+      );
+    }
+
     // Tài khoản tạo qua Google — chưa có mật khẩu local
     if (!user.passwordHash) {
       throw new UnauthorizedException(
@@ -267,6 +274,7 @@ export class AuthService {
         name: user.name,
         email: user.email,
         avatar: user.avatar,
+        role: user.role ?? SystemRole.USER,
       },
     };
   }
@@ -287,7 +295,7 @@ export class AuthService {
   async getProfile(userId: string): Promise<UserProfileResult> {
     const user = await this.userModel
       .findById(userId)
-      .select('name email avatar isEmailVerified')
+      .select('name email avatar isEmailVerified role')
       .lean()
       .exec();
 
@@ -301,6 +309,7 @@ export class AuthService {
       email: user.email,
       avatar: user.avatar ?? null,
       emailVerified: user.isEmailVerified,
+      role: user.role ?? SystemRole.USER,
     };
   }
 
@@ -324,7 +333,7 @@ export class AuthService {
 
     const updated = await this.userModel
       .findByIdAndUpdate(userId, { $set: update }, { new: true })
-      .select('name email avatar isEmailVerified')
+      .select('name email avatar isEmailVerified role')
       .lean()
       .exec();
 
@@ -340,6 +349,7 @@ export class AuthService {
       email: updated.email,
       avatar: updated.avatar ?? null,
       emailVerified: updated.isEmailVerified,
+      role: updated.role ?? SystemRole.USER,
     };
   }
 

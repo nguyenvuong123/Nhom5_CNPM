@@ -1,3 +1,5 @@
+import type { SystemRole } from './schemas/user.schema';
+
 /**
  * Kết quả trả về sau khi đăng ký tài khoản thành công.
  */
@@ -18,6 +20,7 @@ export interface LoginResult {
     name: string;
     email: string;
     avatar: string | null;
+    role: SystemRole;
   };
 }
 
@@ -30,4 +33,5 @@ export interface UserProfileResult {
   email: string;
   avatar: string | null;
   emailVerified: boolean;
+  role: SystemRole;
 }

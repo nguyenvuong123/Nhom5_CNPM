@@ -5,10 +5,9 @@
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-
         <!-- USERS TABLE -->
         <mxCell id="users-header" value="users" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=1;fontStyle=1;align=center;resizable=1;fontSize=14;fillColor=#dae8fc;strokeColor=#6c8ebf;" vertex="1" parent="1">
-          <mxGeometry x="40" y="40" width="280" height="330" as="geometry" />
+          <mxGeometry x="40" y="40" width="280" height="434" as="geometry" />
         </mxCell>
         <mxCell id="u1" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="users-header">
           <mxGeometry y="30" width="280" height="26" as="geometry" />
@@ -43,7 +42,7 @@
         <mxCell id="u4a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u4">
           <mxGeometry width="40" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="u4b" value="password: String (hashed)" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u4">
+        <mxCell id="u4b" value="passwordHash: String | null" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u4">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
         <mxCell id="u5" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="users-header">
@@ -52,7 +51,7 @@
         <mxCell id="u5a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u5">
           <mxGeometry width="40" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="u5b" value="emailVerified: Boolean" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u5">
+        <mxCell id="u5b" value="isEmailVerified: Boolean" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u5">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
         <mxCell id="u6" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="users-header">
@@ -61,7 +60,7 @@
         <mxCell id="u6a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u6">
           <mxGeometry width="40" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="u6b" value="verifyToken: String" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u6">
+        <mxCell id="u6b" value="emailVerificationToken: String | null" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u6">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
         <mxCell id="u7" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="users-header">
@@ -70,7 +69,7 @@
         <mxCell id="u7a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u7">
           <mxGeometry width="40" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="u7b" value="verifyTokenExpires: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u7">
+        <mxCell id="u7b" value="emailVerificationExpiresAt: Date | null" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u7">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
         <mxCell id="u8" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="users-header">
@@ -79,7 +78,7 @@
         <mxCell id="u8a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u8">
           <mxGeometry width="40" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="u8b" value="googleId: String (sparse)" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u8">
+        <mxCell id="u8b" value="googleId: String (unique partial)" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u8">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
         <mxCell id="u9" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="users-header">
@@ -88,7 +87,7 @@
         <mxCell id="u9a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u9">
           <mxGeometry width="40" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="u9b" value="avatar: String" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u9">
+        <mxCell id="u9b" value="avatar: String | null" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u9">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
         <mxCell id="u10" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="users-header">
@@ -100,7 +99,7 @@
         <mxCell id="u10b" value="createdAt: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u10">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="u11" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=0;" vertex="1" parent="users-header">
+        <mxCell id="u11" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="users-header">
           <mxGeometry y="290" width="280" height="26" as="geometry" />
         </mxCell>
         <mxCell id="u11a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u11">
@@ -109,7 +108,42 @@
         <mxCell id="u11b" value="updatedAt: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u11">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
-
+        <mxCell id="u12" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="users-header">
+          <mxGeometry y="316" width="280" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="u12a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u12">
+          <mxGeometry width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="u12b" value="lastEmailVerificationToken: String | null" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u12">
+          <mxGeometry x="40" width="240" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="u13" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="users-header">
+          <mxGeometry y="342" width="280" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="u13a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u13">
+          <mxGeometry width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="u13b" value="lastEmailVerifiedAt: Date | null" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u13">
+          <mxGeometry x="40" width="240" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="u14" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="users-header">
+          <mxGeometry y="368" width="280" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="u14a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u14">
+          <mxGeometry width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="u14b" value="passwordResetToken: String | null" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u14">
+          <mxGeometry x="40" width="240" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="u15" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=0;" vertex="1" parent="users-header">
+          <mxGeometry y="394" width="280" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="u15a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u15">
+          <mxGeometry width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="u15b" value="passwordResetExpiresAt: Date | null" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="u15">
+          <mxGeometry x="40" width="240" height="26" as="geometry" />
+        </mxCell>
         <!-- GROUPS TABLE -->
         <mxCell id="groups-header" value="groups" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=1;fontStyle=1;align=center;resizable=1;fontSize=14;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
           <mxGeometry x="440" y="40" width="280" height="186" as="geometry" />
@@ -138,7 +172,7 @@
         <mxCell id="g2ca" value="UK" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;fontStyle=1;overflow=hidden;fontSize=11;" vertex="1" parent="g2c">
           <mxGeometry width="40" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="g2cb" value="nameNormalized: String (unique, lowercase)" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="g2c">
+        <mxCell id="g2cb" value="nameNormalized: String (unique partial)" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="g2c">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
         <mxCell id="g3" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="groups-header">
@@ -168,10 +202,9 @@
         <mxCell id="g5b" value="createdAt, updatedAt: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="g5">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
-
         <!-- GROUP_MEMBERS TABLE -->
         <mxCell id="gm-header" value="group_members" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=1;fontStyle=1;align=center;resizable=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
-          <mxGeometry x="440" y="260" width="280" height="160" as="geometry" />
+          <mxGeometry x="440" y="260" width="280" height="186" as="geometry" />
         </mxCell>
         <mxCell id="gm1" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="gm-header">
           <mxGeometry y="30" width="280" height="26" as="geometry" />
@@ -200,7 +233,7 @@
         <mxCell id="gm3b" value="userId: ObjectId → users" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="gm3">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="gm4" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=0;" vertex="1" parent="gm-header">
+        <mxCell id="gm4" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="gm-header">
           <mxGeometry y="108" width="280" height="26" as="geometry" />
         </mxCell>
         <mxCell id="gm4a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="gm4">
@@ -209,7 +242,15 @@
         <mxCell id="gm4b" value="role: &quot;owner&quot; | &quot;admin&quot; | &quot;member&quot;, joinedAt" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="gm4">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
-
+        <mxCell id="gm5" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=0;" vertex="1" parent="gm-header">
+          <mxGeometry y="134" width="280" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="gm5a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="gm5">
+          <mxGeometry width="40" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="gm5b" value="createdAt, updatedAt: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="gm5">
+          <mxGeometry x="40" width="240" height="26" as="geometry" />
+        </mxCell>
         <!-- GROUP_INVITES TABLE -->
         <mxCell id="gi-header" value="group_invites" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=1;fontStyle=1;align=center;resizable=1;fontSize=14;fillColor=#f8cecc;strokeColor=#b85450;" vertex="1" parent="1">
           <mxGeometry x="840" y="40" width="280" height="212" as="geometry" />
@@ -277,10 +318,9 @@
         <mxCell id="gi7b" value="expiresAt, createdAt, updatedAt" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="gi7">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
-
         <!-- STATUSES TABLE (scoped per group) -->
         <mxCell id="st-header" value="statuses (per group)" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=1;fontStyle=1;align=center;resizable=1;fontSize=14;fillColor=#b1ddf0;strokeColor=#10739e;" vertex="1" parent="1">
-          <mxGeometry x="40" y="440" width="280" height="290" as="geometry" />
+          <mxGeometry x="40" y="500" width="280" height="290" as="geometry" />
         </mxCell>
         <mxCell id="st1" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="st-header">
           <mxGeometry y="30" width="280" height="26" as="geometry" />
@@ -324,7 +364,7 @@
         <mxCell id="st5a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="st5">
           <mxGeometry width="40" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="st5b" value="color: String (hex, optional)" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="st5">
+        <mxCell id="st5b" value="color: String (hex, default)" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="st5">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
         <mxCell id="st6" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="st-header">
@@ -363,10 +403,9 @@
         <mxCell id="st9b" value="createdAt, updatedAt: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="st9">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
-
         <!-- LABELS TABLE (scoped per group) -->
         <mxCell id="lb-header" value="labels (per group)" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=1;fontStyle=1;align=center;resizable=1;fontSize=14;fillColor=#fad9d5;strokeColor=#ae4132;" vertex="1" parent="1">
-          <mxGeometry x="40" y="770" width="280" height="186" as="geometry" />
+          <mxGeometry x="40" y="830" width="280" height="186" as="geometry" />
         </mxCell>
         <mxCell id="lb1" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="lb-header">
           <mxGeometry y="30" width="280" height="26" as="geometry" />
@@ -413,7 +452,6 @@
         <mxCell id="lb5b" value="createdAt, updatedAt: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="lb5">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
-
         <!-- TASK_LABELS TABLE (Junction) -->
         <mxCell id="tl-header" value="task_labels" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=1;fontStyle=1;align=center;resizable=1;fontSize=14;fillColor=#f0e6ff;strokeColor=#7c3aed;" vertex="1" parent="1">
           <mxGeometry x="440" y="500" width="280" height="134" as="geometry" />
@@ -445,7 +483,6 @@
         <mxCell id="tl3b" value="labelId: ObjectId → labels" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="tl3">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
-
         <!-- TASKS TABLE -->
         <mxCell id="tasks-header" value="tasks" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=1;fontStyle=1;align=center;resizable=1;fontSize=14;fillColor=#e1d5e7;strokeColor=#9673a6;" vertex="1" parent="1">
           <mxGeometry x="840" y="310" width="280" height="330" as="geometry" />
@@ -501,7 +538,7 @@
         <mxCell id="t6a" value="FK" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;fontStyle=1;overflow=hidden;fontSize=11;" vertex="1" parent="t6">
           <mxGeometry width="40" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="t6b" value="assigneeId: ObjectId → users" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="t6">
+        <mxCell id="t6b" value="assigneeId: ObjectId | null → users" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="t6">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
         <mxCell id="t7" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="tasks-header">
@@ -528,7 +565,7 @@
         <mxCell id="t9a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="t9">
           <mxGeometry width="40" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="t9b" value="reminderSentAt: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="t9">
+        <mxCell id="t9b" value="reminderSentAt: Date | null" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="t9">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
         <mxCell id="t10" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=1;" vertex="1" parent="tasks-header">
@@ -537,7 +574,7 @@
         <mxCell id="t10a" value="" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="t10">
           <mxGeometry width="40" height="26" as="geometry" />
         </mxCell>
-        <mxCell id="t10b" value="overdueSentAt: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="t10">
+        <mxCell id="t10b" value="overdueSentAt: Date | null" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="t10">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
         <mxCell id="t11" value="" style="shape=tableRow;horizontal=0;startSize=0;swimlaneHead=0;swimlaneBody=0;fillColor=none;collapsible=0;dropTarget=0;points=[[0,0.5],[1,0.5]];portConstraint=eastwest;fontSize=12;top=0;left=0;right=0;bottom=0;" vertex="1" parent="tasks-header">
@@ -549,7 +586,6 @@
         <mxCell id="t11b" value="createdAt, updatedAt: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="t11">
           <mxGeometry x="40" width="240" height="26" as="geometry" />
         </mxCell>
-
         <!-- TASK_COMMENTS TABLE -->
         <mxCell id="tc-header" value="task_comments" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=1;fontStyle=1;align=center;resizable=1;fontSize=14;fillColor=#f5f5f5;strokeColor=#666666;" vertex="1" parent="1">
           <mxGeometry x="1240" y="310" width="300" height="212" as="geometry" />
@@ -608,7 +644,6 @@
         <mxCell id="tc6b" value="createdAt, updatedAt: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="tc6">
           <mxGeometry x="40" width="260" height="26" as="geometry" />
         </mxCell>
-
         <!-- TASK_ATTACHMENTS TABLE -->
         <mxCell id="ta-header" value="task_attachments" style="shape=table;startSize=30;container=1;collapsible=0;childLayout=tableLayout;fixedRows=1;rowLines=1;fontStyle=1;align=center;resizable=1;fontSize=14;fillColor=#fff2cc;strokeColor=#d6b656;" vertex="1" parent="1">
           <mxGeometry x="1240" y="560" width="300" height="238" as="geometry" />
@@ -676,7 +711,6 @@
         <mxCell id="ta7b" value="createdAt, updatedAt: Date" style="shape=partialRectangle;connectable=0;fillColor=none;top=0;left=0;bottom=0;right=0;overflow=hidden;fontSize=11;" vertex="1" parent="ta7">
           <mxGeometry x="40" width="260" height="26" as="geometry" />
         </mxCell>
-
         <!-- RELATIONSHIPS -->
         <mxCell id="rel1" style="edgeStyle=entityRelationEdgeStyle;fontSize=12;html=1;endArrow=ERmandOne;startArrow=ERmany;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="gm3" target="u1">
           <mxGeometry relative="1" as="geometry" />

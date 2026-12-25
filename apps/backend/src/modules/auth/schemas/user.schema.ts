@@ -3,6 +3,12 @@ import { HydratedDocument } from 'mongoose';
 
 export type UserDocument = HydratedDocument<User>;
 
+/** Vai trò hệ thống (khác với vai trò trong từng nhóm). */
+export enum SystemRole {
+  USER = 'user',
+  ADMIN = 'admin',
+}
+
 @Schema({ timestamps: true })
 export class User {
   @Prop({ required: true, trim: true })
@@ -40,6 +46,17 @@ export class User {
 
   @Prop({ type: Date, default: null })
   passwordResetExpiresAt!: Date | null;
+
+  /** admin = quản trị hệ thống: vào được trang admin và mọi nhóm với quyền owner. */
+  @Prop({ type: String, enum: SystemRole, default: SystemRole.USER })
+  role!: SystemRole;
+
+  /** Tài khoản bị khoá không đăng nhập và không gọi được API. */
+  @Prop({ default: false })
+  isLocked!: boolean;
+
+  @Prop({ type: Date, default: null })
+  lockedAt!: Date | null;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);
