@@ -460,3 +460,4 @@ Tài liệu chi tiết:
 
 - [apps/backend/README.md](./apps/backend/README.md)
 - [apps/frontend/README.md](./apps/frontend/README.md)
+- [Thêm vài dòng readme test]
